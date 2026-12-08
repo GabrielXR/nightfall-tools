@@ -1,0 +1,3002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lingering Injuries — 5e (2024) Generator & Tracker</title>
+  <!-- Optional Google Fonts with safe system fallbacks for offline play -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & DYNAMIC DAMAGE ACCENT VARIABLES
+       ========================================================================= */
+    :root {
+      --bg-obsidian: #07090f;
+      --bg-midnight: #0d1220;
+      --glass-bg: rgba(17, 20, 32, 0.62);
+      --glass-bg-strong: rgba(14, 17, 28, 0.82);
+      --glass-bg-soft: rgba(255, 255, 255, 0.045);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-border-hover: rgba(255, 255, 255, 0.28);
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      /* Dynamic accent defaults (updated smoothly when damage type changes) */
+      --accent-primary: #e11d48;
+      --accent-secondary: #94a3b8;
+      --accent-rgb: 225, 29, 72;
+      --accent2-rgb: 148, 163, 184;
+
+      /* Severity palette */
+      --sev-catastrophic: #ef4444;
+      --sev-severe: #f97316;
+      --sev-equipment: #eab308;
+      --sev-moderate: #38bdf8;
+      --sev-minor: #34d399;
+      --sev-close: #a78bfa;
+
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --font-display: 'Cinzel', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* =========================================================================
+       RESET & BASE LAYOUT
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(circle at 50% 0%, #11182c 0%, var(--bg-obsidian) 70%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* =========================================================================
+       AMBIENT GLOWING ORBS BACKGROUND
+       ========================================================================= */
+    .ambient-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.42;
+      transition: background 0.85s ease, opacity 0.6s ease;
+      will-change: transform;
+    }
+
+    .orb-1 {
+      width: 52vw;
+      height: 52vw;
+      max-width: 680px;
+      max-height: 680px;
+      top: -16%;
+      left: -10%;
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.75) 0%, rgba(var(--accent-rgb), 0) 70%);
+      animation: floatOrb1 22s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 48vw;
+      height: 48vw;
+      max-width: 620px;
+      max-height: 620px;
+      bottom: -18%;
+      right: -10%;
+      background: radial-gradient(circle, rgba(var(--accent2-rgb), 0.65) 0%, rgba(var(--accent2-rgb), 0) 70%);
+      animation: floatOrb2 26s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 34vw;
+      height: 34vw;
+      max-width: 440px;
+      max-height: 440px;
+      top: 42%;
+      left: 52%;
+      opacity: 0.22;
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.6) 0%, rgba(var(--accent2-rgb), 0) 72%);
+      animation: floatOrb3 30s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatOrb1 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(8%, 10%) scale(1.12); }
+    }
+    @keyframes floatOrb2 {
+      0% { transform: translate(0, 0) scale(1.04); }
+      100% { transform: translate(-9%, -8%) scale(0.94); }
+    }
+    @keyframes floatOrb3 {
+      0% { transform: translate(-20%, -10%) scale(0.95); }
+      100% { transform: translate(12%, 14%) scale(1.14); }
+    }
+
+    /* =========================================================================
+       FROSTED GLASS SURFACES
+       ========================================================================= */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 18px 44px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.25s ease, box-shadow 0.35s ease;
+    }
+
+    .glass-subpanel {
+      background: rgba(11, 14, 24, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-lg);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* =========================================================================
+       APP SHELL & HEADER
+       ========================================================================= */
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 64px;
+    }
+
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 24px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-emblem {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.32), rgba(var(--accent2-rgb), 0.18));
+      border: 1px solid rgba(var(--accent-rgb), 0.55);
+      box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.3);
+      transition: all 0.5s ease;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.18rem, 2.2vw, 1.55rem);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px;
+      background: rgba(8, 10, 18, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.22s ease;
+      min-height: 42px;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-tab.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.38), rgba(var(--accent2-rgb), 0.18));
+      border: 1px solid rgba(var(--accent-rgb), 0.55);
+      box-shadow: 0 4px 18px rgba(var(--accent-rgb), 0.25);
+    }
+
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 21px;
+      height: 21px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .nav-tab.active .tab-badge {
+      background: rgba(var(--accent-rgb), 0.9);
+    }
+
+    /* Tab Panels */
+    .tab-view {
+      display: none;
+      animation: fadeSlideIn 0.28s ease;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================================
+       SECTION TITLES & LABELS
+       ========================================================================= */
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    /* =========================================================================
+       QUICK ROLL TAB
+       ========================================================================= */
+    .quick-roll-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .control-card {
+      padding: 22px;
+    }
+
+    /* 13 Damage Type Grid */
+    .damage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 9px;
+      margin-bottom: 20px;
+    }
+
+    .dmg-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-align: left;
+      min-height: 44px;
+      transition: all 0.2s ease;
+      overflow: hidden;
+    }
+
+    .dmg-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .dmg-btn .dmg-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      color: var(--btn-color);
+      transition: transform 0.2s ease;
+    }
+
+    .dmg-btn.selected {
+      background: linear-gradient(135deg, rgba(var(--btn-rgb), 0.34), rgba(var(--btn-rgb), 0.12));
+      border-color: rgba(var(--btn-rgb), 0.85);
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(var(--btn-rgb), 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .dmg-btn.selected .dmg-icon {
+      transform: scale(1.12);
+    }
+
+    /* Quick Context Bar */
+    .context-bar {
+      display: grid;
+      grid-template-columns: 1.2fr 1.45fr 1fr;
+      gap: 14px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .glass-input, .glass-select, .glass-textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: rgba(7, 10, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      min-height: 42px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-input:focus, .glass-select:focus, .glass-textarea:focus {
+      outline: none;
+      border-color: rgba(var(--accent-rgb), 0.8);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2);
+    }
+
+    .glass-input::placeholder, .glass-textarea::placeholder {
+      color: #64748b;
+    }
+
+    /* Character Quick Chips */
+    .char-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .char-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-secondary);
+      transition: all 0.18s ease;
+    }
+
+    .char-chip:hover, .char-chip.active {
+      background: rgba(var(--accent-rgb), 0.28);
+      border-color: rgba(var(--accent-rgb), 0.7);
+      color: #ffffff;
+    }
+
+    /* Severity Modifier Buttons */
+    .mod-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .mod-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 6px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      font-weight: 600;
+      min-height: 44px;
+      line-height: 1.25;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .mod-btn span.mod-val {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .mod-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .mod-btn.active {
+      background: rgba(var(--accent-rgb), 0.28);
+      border-color: rgba(var(--accent-rgb), 0.8);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.22);
+    }
+
+    .mod-btn.active span.mod-val {
+      color: #ffffff;
+    }
+
+    /* Manual Lookup Row */
+    .manual-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .manual-row input {
+      width: 86px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    /* Primary Roll CTA */
+    .roll-cta-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-roll-primary {
+      flex: 1;
+      min-width: 240px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px 26px;
+      border-radius: 14px;
+      font-family: var(--font-display);
+      font-size: 1.06rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.92), rgba(var(--accent2-rgb), 0.72));
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow:
+        0 8px 30px rgba(var(--accent-rgb), 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.16s ease, box-shadow 0.25s ease, filter 0.2s ease;
+    }
+
+    .btn-roll-primary:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 12px 36px rgba(var(--accent-rgb), 0.56),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      filter: brightness(1.06);
+    }
+
+    .btn-roll-primary:active {
+      transform: translateY(0) scale(0.99);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-height: 42px;
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-accent-soft {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      min-height: 42px;
+      color: #ffffff;
+      background: rgba(var(--accent-rgb), 0.26);
+      border: 1px solid rgba(var(--accent-rgb), 0.65);
+      transition: all 0.2s ease;
+    }
+
+    .btn-accent-soft:hover {
+      background: rgba(var(--accent-rgb), 0.42);
+      box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.28);
+    }
+
+    .btn-danger-soft {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      min-height: 38px;
+      color: #fecaca;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      transition: all 0.2s ease;
+    }
+
+    .btn-danger-soft:hover {
+      background: rgba(239, 68, 68, 0.3);
+      color: #ffffff;
+    }
+
+    /* =========================================================================
+       RESULT SPOTLIGHT GLASS CARD
+       ========================================================================= */
+    .spotlight-card {
+      padding: 26px;
+      position: relative;
+      overflow: hidden;
+      border-color: rgba(var(--accent-rgb), 0.38);
+    }
+
+    .spotlight-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent-primary), var(--accent-secondary), transparent);
+      opacity: 0.9;
+    }
+
+    .spotlight-empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .spotlight-empty h3 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .spotlight-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .roll-readout {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .d20-badge {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.34), rgba(10, 12, 22, 0.85));
+      border: 1.5px solid rgba(var(--accent-rgb), 0.78);
+      box-shadow: 0 0 28px rgba(var(--accent-rgb), 0.32);
+      flex-shrink: 0;
+    }
+
+    .d20-badge.rolling {
+      animation: dicePulse 0.35s ease;
+    }
+
+    @keyframes dicePulse {
+      0% { transform: scale(0.86) rotate(-8deg); }
+      50% { transform: scale(1.1) rotate(6deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .d20-num {
+      font-family: var(--font-display);
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1;
+      color: #ffffff;
+    }
+
+    .d20-sub {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    .injury-heading-wrap h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.3rem, 2.5vw, 1.75rem);
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+      margin-top: 6px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+    }
+
+    .sev-catastrophic { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.65); color: #fecaca; }
+    .sev-severe       { background: rgba(249, 115, 22, 0.22); border-color: rgba(249, 115, 22, 0.65); color: #fed7aa; }
+    .sev-equipment    { background: rgba(234, 179, 8, 0.2);   border-color: rgba(234, 179, 8, 0.65);  color: #fef08a; }
+    .sev-moderate     { background: rgba(56, 189, 248, 0.2);  border-color: rgba(56, 189, 248, 0.65); color: #bae6fd; }
+    .sev-minor        { background: rgba(52, 211, 153, 0.2);  border-color: rgba(52, 211, 153, 0.65); color: #a7f3d0; }
+    .sev-close        { background: rgba(167, 139, 250, 0.22);border-color: rgba(167, 139, 250, 0.65);color: #ddd6fe; }
+
+    .dmg-pill {
+      background: rgba(var(--pill-rgb), 0.2);
+      border-color: rgba(var(--pill-rgb), 0.6);
+      color: #ffffff;
+    }
+
+    .spotlight-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .spotlight-box {
+      padding: 16px 18px;
+    }
+
+    .spotlight-box h4 {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mechanical-text {
+      font-size: 0.96rem;
+      color: #f8fafc;
+      line-height: 1.6;
+    }
+
+    .mechanical-text strong {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .recovery-text {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .narration-box {
+      padding: 15px 18px;
+      border-left: 3px solid var(--accent-primary);
+      background: rgba(var(--accent-rgb), 0.08);
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 18px;
+    }
+
+    .narration-box .narration-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .narration-box p {
+      font-style: italic;
+      color: #e2e8f0;
+      font-size: 0.94rem;
+    }
+
+    .spotlight-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* =========================================================================
+       ACTIVE TRACKER TAB
+       ========================================================================= */
+    .tracker-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+    }
+
+    .rest-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 18px;
+    }
+
+    .filter-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-secondary);
+      min-height: 36px;
+      transition: all 0.2s ease;
+    }
+
+    .filter-pill:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    .filter-pill.active {
+      background: rgba(var(--accent-rgb), 0.32);
+      border-color: rgba(var(--accent-rgb), 0.78);
+      color: #ffffff;
+    }
+
+    .character-group {
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .character-group-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .character-group-header h3 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .char-note-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 440px;
+      min-width: 220px;
+    }
+
+    .char-note-bar input {
+      padding: 7px 12px;
+      min-height: 36px;
+      font-size: 0.84rem;
+    }
+
+    .injury-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .tracker-item {
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: flex-start;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .tracker-item.recovered {
+      border-color: rgba(52, 211, 153, 0.65);
+      background: rgba(16, 185, 129, 0.11);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.16);
+    }
+
+    .tracker-item-main {
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .tracker-item-title {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 6px 0 6px;
+    }
+
+    .tracker-item-effect {
+      font-size: 0.89rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .tracker-item-recovery {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .tracker-item-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      min-width: 190px;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .timer-pill.recovered-pill {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: rgba(52, 211, 153, 0.85);
+      color: #a7f3d0;
+    }
+
+    .timer-pill.special-pill {
+      background: rgba(234, 179, 8, 0.18);
+      border-color: rgba(234, 179, 8, 0.55);
+      color: #fef08a;
+    }
+
+    .timer-pill.perm-pill {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fecaca;
+    }
+
+    .mini-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .mini-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      min-height: 34px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+      transition: all 0.18s ease;
+    }
+
+    .mini-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .mini-btn.cure-btn {
+      background: rgba(52, 211, 153, 0.18);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #a7f3d0;
+    }
+
+    .mini-btn.cure-btn:hover {
+      background: rgba(52, 211, 153, 0.34);
+      color: #ffffff;
+    }
+
+    /* =========================================================================
+       TABLES & EDITOR TAB
+       ========================================================================= */
+    .editor-toolbar {
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .editor-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .data-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .editor-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .table-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .entry-card {
+      padding: 18px 20px;
+    }
+
+    .entry-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .entry-range {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .entry-name {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .entry-body p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .entry-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .inline-edit-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .inline-edit-form .full-span {
+      grid-column: 1 / -1;
+    }
+
+    .inline-edit-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    /* =========================================================================
+       MODAL & TOAST NOTIFICATIONS (Zero native alert/confirm)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(3, 5, 10, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+      background: rgba(16, 20, 34, 0.92);
+    }
+
+    .modal-box h3 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      margin-bottom: 10px;
+      color: #ffffff;
+    }
+
+    .modal-box p {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: calc(100vw - 44px);
+    }
+
+    .toast {
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: rgba(14, 18, 30, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(var(--accent-rgb), 0.65);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      animation: toastIn 0.24s ease;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* =========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    @media (max-width: 900px) {
+      .context-bar {
+        grid-template-columns: 1fr;
+      }
+      .spotlight-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-container {
+        padding: 12px 12px 54px;
+      }
+      .app-header {
+        padding: 14px 16px;
+      }
+      .control-card, .spotlight-card, .tracker-toolbar, .character-group {
+        padding: 16px;
+      }
+      .damage-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .inline-edit-form {
+        grid-template-columns: 1fr;
+      }
+      .tracker-item-controls {
+        align-items: flex-start;
+        width: 100%;
+      }
+      .mini-btn-row {
+        justify-content: flex-start;
+      }
+      .nav-tabs {
+        width: 100%;
+      }
+      .nav-tab {
+        flex: 1;
+        justify-content: center;
+        padding: 9px 10px;
+        font-size: 0.82rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Animated Glow Layer -->
+  <div class="ambient-stage" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div class="app-container">
+    <!-- Top Header & Navigation -->
+    <header class="glass-panel app-header">
+      <div class="brand">
+        <div class="brand-emblem" id="brandEmblem" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <path d="M9.5 11.5L12 14l4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Lingering Injuries</h1>
+          <p>D&amp;D 5e (2024) &bull; Fast Resolution &amp; Recovery Tracker</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Main views">
+        <button class="nav-tab active" data-tab="quick-roll" role="tab" aria-selected="true">
+          Quick Roll
+        </button>
+        <button class="nav-tab" data-tab="active-tracker" role="tab" aria-selected="false">
+          Active Tracker <span class="tab-badge" id="trackerCountBadge">0</span>
+        </button>
+        <button class="nav-tab" data-tab="tables-editor" role="tab" aria-selected="false">
+          Tables &amp; Editor
+        </button>
+      </nav>
+    </header>
+
+    <!-- =======================================================================
+         TAB 1: QUICK ROLL
+         ======================================================================= -->
+    <main id="tab-quick-roll" class="tab-view active">
+      <div class="quick-roll-layout">
+        <!-- Control Panel -->
+        <section class="glass-panel control-card">
+          <div class="section-label">
+            <span>1. Select Triggering Damage Type</span>
+            <span id="selectedDamageLabel" style="color: var(--text-primary);">Slashing</span>
+          </div>
+
+          <div class="damage-grid" id="damageGrid"></div>
+
+          <!-- Quick Context Bar -->
+          <div class="glass-subpanel context-bar">
+            <!-- Character Input + Quick Chips -->
+            <div class="field-group">
+              <label class="field-label" for="characterNameInput">Character Name</label>
+              <input
+                type="text"
+                id="characterNameInput"
+                class="glass-input"
+                placeholder="e.g. Varrick, Cassius..."
+                autocomplete="off"
+              />
+              <div class="char-chips" id="quickCharChips"></div>
+            </div>
+
+            <!-- Severity Modifier Selector -->
+            <div class="field-group">
+              <span class="field-label">Severity Modifier (Lower = Worse)</span>
+              <div class="mod-group" id="modifierGroup">
+                <button type="button" class="mod-btn active" data-mod="0" data-label="Normal">
+                  Normal<span class="mod-val">+0</span>
+                </button>
+                <button type="button" class="mod-btn" data-mod="-2" data-label="Failed Death Save">
+                  Death Save<span class="mod-val">-2</span>
+                </button>
+                <button type="button" class="mod-btn" data-mod="-4" data-label="Crit / Massive">
+                  Crit / Massive<span class="mod-val">-4</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Manual d20 Lookup -->
+            <div class="field-group">
+              <label class="field-label" for="manualRollInput">Manual d20 Lookup</label>
+              <div class="manual-row">
+                <input
+                  type="number"
+                  id="manualRollInput"
+                  class="glass-input"
+                  min="1"
+                  max="20"
+                  placeholder="1–20"
+                />
+                <button type="button" id="manualLookupBtn" class="btn-secondary" style="flex:1;">
+                  Lookup
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Roll Button -->
+          <div class="roll-cta-wrap">
+            <button type="button" id="rollInjuryBtn" class="btn-roll-primary">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/>
+                <line x1="12" y1="22" x2="12" y2="12"/>
+                <line x1="21" y1="7" x2="12" y2="12"/>
+                <line x1="3" y1="7" x2="12" y2="12"/>
+              </svg>
+              Roll Lingering Injury (1d20)
+            </button>
+          </div>
+        </section>
+
+        <!-- Result Spotlight Glass Card -->
+        <section class="glass-panel spotlight-card" id="spotlightCard" aria-live="polite">
+          <div class="spotlight-empty" id="spotlightEmpty">
+            <h3>Ready for Instant Table Resolution</h3>
+            <p>Choose a damage type above and roll 1d20—or enter a player's physical/VTT die roll—to generate a 2024 5e lingering injury.</p>
+          </div>
+          <div id="spotlightContent" style="display: none;"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- =======================================================================
+         TAB 2: ACTIVE INJURIES TRACKER
+         ======================================================================= -->
+    <section id="tab-active-tracker" class="tab-view">
+      <div class="glass-panel tracker-toolbar">
+        <div>
+          <h2 style="font-family: var(--font-display); font-size: 1.25rem; color: #fff;">Active Party Injuries</h2>
+          <p style="font-size: 0.84rem; color: var(--text-muted);">Track recovery timers across Long Rests, repairable gear damage, and permanent wounds.</p>
+        </div>
+        <div class="rest-controls">
+          <button type="button" id="restOneDayBtn" class="btn-accent-soft">
+            +1 Long Rest Day
+          </button>
+          <button type="button" id="restTwoDaysBtn" class="btn-secondary">
+            +2 Days (Luxury / Fast Recovery)
+          </button>
+        </div>
+      </div>
+
+      <div class="filter-pills" id="trackerFilterPills"></div>
+      <div id="trackerContainer"></div>
+    </section>
+
+    <!-- =======================================================================
+         TAB 3: TABLES & EDITOR
+         ======================================================================= -->
+    <section id="tab-tables-editor" class="tab-view">
+      <div class="glass-panel editor-toolbar">
+        <div class="editor-top-row">
+          <div>
+            <h2 style="font-family: var(--font-display); font-size: 1.25rem; color: #fff;">Damage Tables &amp; Custom Editor</h2>
+            <p style="font-size: 0.84rem; color: var(--text-muted);">Inspect or customize all 78 entries across 13 damage types. Changes save automatically to this browser.</p>
+          </div>
+          <div class="data-actions">
+            <button type="button" id="exportJsonBtn" class="btn-secondary">Export JSON</button>
+            <button type="button" id="importJsonBtn" class="btn-secondary">Import JSON</button>
+            <input type="file" id="importJsonFile" accept=".json,application/json" style="display:none;" />
+            <button type="button" id="resetTablesBtn" class="btn-danger-soft">Reset Tables to Default</button>
+          </div>
+        </div>
+
+        <div class="editor-pills" id="editorDamagePills"></div>
+      </div>
+
+      <div class="table-cards" id="editorEntriesContainer"></div>
+    </section>
+  </div>
+
+  <!-- Confirmation Modal (Replaces browser confirm()) -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="glass-panel modal-box">
+      <h3 id="modalTitle">Confirm Action</h3>
+      <p id="modalMessage">Are you sure?</p>
+      <div class="modal-actions">
+        <button type="button" id="modalCancelBtn" class="btn-secondary">Cancel</button>
+        <button type="button" id="modalConfirmBtn" class="btn-danger-soft">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       1. DAMAGE TYPE METADATA (COLORS, RGB FOR GLASS GLOW, INLINE SVG ICONS)
+       ========================================================================= */
+    const DAMAGE_TYPES = [
+      {
+        id: 'slashing', name: 'Slashing', primary: '#e11d48', secondary: '#94a3b8',
+        rgb: '225, 29, 72', rgb2: '148, 163, 184',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>'
+      },
+      {
+        id: 'piercing', name: 'Piercing', primary: '#f43f5e', secondary: '#cbd5e1',
+        rgb: '244, 63, 94', rgb2: '203, 213, 225',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1L21 3"/></svg>'
+      },
+      {
+        id: 'bludgeoning', name: 'Bludgeoning', primary: '#d97706', secondary: '#64748b',
+        rgb: '217, 119, 6', rgb2: '100, 116, 139',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12l-8.5 8.5a2.12 2.12 0 1 1-3-3L12 9"/><path d="M17.64 15L22 10.64 13.36 2 9 6.36l8.64 8.64z"/></svg>'
+      },
+      {
+        id: 'fire', name: 'Fire', primary: '#f97316', secondary: '#dc2626',
+        rgb: '249, 115, 22', rgb2: '220, 38, 38',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 4 4 6 4 10a4 4 0 1 1-8 0c0-2 1-4 2-5.5C9.5 9 11 9.5 11 9.5S10 5 12 2z"/></svg>'
+      },
+      {
+        id: 'cold', name: 'Cold', primary: '#06b6d4', secondary: '#38bdf8',
+        rgb: '6, 182, 212', rgb2: '56, 189, 248',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/></svg>'
+      },
+      {
+        id: 'lightning', name: 'Lightning', primary: '#3b82f6', secondary: '#8b5cf6',
+        rgb: '59, 130, 246', rgb2: '139, 92, 246',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
+      },
+      {
+        id: 'thunder', name: 'Thunder', primary: '#0d9488', secondary: '#0284c7',
+        rgb: '13, 148, 136', rgb2: '2, 132, 199',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 0 1 20 0"/><path d="M5 12a7 7 0 0 1 14 0"/><path d="M8 12a4 4 0 0 1 8 0"/><circle cx="12" cy="14" r="1.5"/></svg>'
+      },
+      {
+        id: 'acid', name: 'Acid', primary: '#10b981', secondary: '#84cc16',
+        rgb: '16, 185, 129', rgb2: '132, 204, 22',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 5 0"/></svg>'
+      },
+      {
+        id: 'poison', name: 'Poison', primary: '#22c55e', secondary: '#a3e635',
+        rgb: '34, 197, 94', rgb2: '163, 230, 53',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="6"/><path d="M9 16v3a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-3"/><circle cx="10" cy="10" r="1"/><circle cx="14" cy="10" r="1"/></svg>'
+      },
+      {
+        id: 'necrotic', name: 'Necrotic', primary: '#9333ea', secondary: '#6d28d9',
+        rgb: '147, 51, 234', rgb2: '109, 40, 217',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.3 4.7 3 6v3h8v-3c1.7-1.3 3-3.5 3-6a7 7 0 0 0-7-7z"/><line x1="9" y1="22" x2="15" y2="22"/></svg>'
+      },
+      {
+        id: 'radiant', name: 'Radiant', primary: '#eab308', secondary: '#fef08a',
+        rgb: '234, 179, 8', rgb2: '254, 240, 138',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>'
+      },
+      {
+        id: 'force', name: 'Force', primary: '#6366f1', secondary: '#4338ca',
+        rgb: '99, 102, 241', rgb2: '67, 56, 202',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="8"/><line x1="12" y1="16" x2="12" y2="21"/></svg>'
+      },
+      {
+        id: 'psychic', name: 'Psychic', primary: '#ec4899', secondary: '#a855f7',
+        rgb: '236, 72, 153', rgb2: '168, 85, 247',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>'
+      }
+    ];
+
+    const SEVERITY_META = {
+      catastrophic: { label: 'Catastrophic', range: '1', css: 'sev-catastrophic' },
+      severe:       { label: 'Severe', range: '2–4', css: 'sev-severe' },
+      equipment:    { label: 'Broken Equipment', range: '5–8', css: 'sev-equipment' },
+      moderate:     { label: 'Moderate', range: '9–13', css: 'sev-moderate' },
+      minor:        { label: 'Minor', range: '14–17', css: 'sev-minor' },
+      close:        { label: 'Close Call', range: '18–20', css: 'sev-close' }
+    };
+
+    /* =========================================================================
+       2. COMPLETE 78-ENTRY 2024 5e LINGERING INJURIES DATABASE (13 x 6 BANDS)
+       ========================================================================= */
+    function buildDefaultTables() {
+      return {
+        slashing: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Severed Hand or Forearm',
+            effect: 'You can no longer hold anything with two hands, and you can hold only a single object at a time. You have Disadvantage on D20 Tests that require two hands.',
+            recovery: 'Permanent until restored by Regenerate or replaced with a magical prosthetic limb.',
+            narration: 'A clean, brutal arc separates steel from flesh; the battlefield goes momentarily silent as your limb hits the stone.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 10,
+            name: 'Severed Hamstring',
+            effect: 'Your Speed is halved, and you must spend 2 feet of movement for every 1 foot moved when climbing or jumping. You have Disadvantage on Dexterity (Acrobatics) checks.',
+            recovery: '10 days of Long Rest recovery or Greater Restoration.',
+            narration: 'A deep diagonal gash slices cleanly behind your knee, buckling your stance in a spray of crimson.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Sundered Harness & Armor Straps',
+            effect: 'Your equipped armor or shield suffers a -1 penalty to AC (or if unarmored, your primary pack splits open, dropping 1d4 loose items in your space).',
+            recovery: 'Repairable via Mending, 1 hour with Smith’s or Leatherworker’s Tools (DC 13), or replacement.',
+            narration: 'The blade shears through buckles and riveted plates, leaving your armor hanging loose and compromised.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 4,
+            name: 'Gaping Hemorrhage',
+            effect: 'At the start of each of your turns in combat while below half your Hit Point maximum, you take 1d4 Necrotic/bleed damage unless a creature uses an Action to bind the wound (DC 12 Medicine) or you receive magical healing.',
+            recovery: '4 days of Long Rest recovery, Lesser Restoration, or a DC 15 Wisdom (Medicine) check during a Long Rest.',
+            narration: 'A jagged furrow across your flank refuses to clot, pulsing crimson whenever your heart races.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 2,
+            name: 'Sliced Brow',
+            effect: 'Blood continually runs into your eyes; you have Disadvantage on Wisdom (Perception) checks that rely on sight until wiped or treated.',
+            recovery: '2 days of Long Rest recovery or receiving any magical healing.',
+            narration: 'A razor-thin cut splits your eyebrow, painting half your face in warm red.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Razor Brush (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves a pale, razor-straight scar across your cheek or collarbone.',
+            narration: 'A hair’s breadth deeper and it would have ended you—instead, you earn a crisp silver line across your skin.'
+          }
+        ],
+
+        piercing: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Ruined Eye',
+            effect: 'You have Disadvantage on Wisdom (Perception) checks that rely on sight and on ranged attack rolls. If you lose both eyes, you have the Blinded condition.',
+            recovery: 'Permanent until healed by Regenerate or specialized magical surgery.',
+            narration: 'A wicked point slips past your guard and plunges home, plunging half your world into permanent dark.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 10,
+            name: 'Punctured Lung',
+            effect: 'Whenever you take the Dash action or cast a spell with a Verbal component, you must succeed on a DC 13 Constitution saving throw or be unable to speak and have your Speed reduced to 0 until the start of your next turn.',
+            recovery: '10 days of Long Rest recovery or Greater Restoration.',
+            narration: 'Each breath rasps like wet gravel as air escapes through a narrow puncture beneath your ribs.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Pierced Quiver, Satchel, or Plate',
+            effect: 'Half your carried ammunition or 1d2 nonmagical potions/vials are ruined. If you carry neither, your armor gains a structural puncture (-1 AC against Piercing attacks).',
+            recovery: 'Repairable via Mending, 1 hour with Leatherworker’s or Smith’s Tools, or replacing damaged stock.',
+            narration: 'The strike punches cleanly through your gear with an audible crack of splintering wood and glass.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 4,
+            name: 'Impaled Shoulder Joint',
+            effect: 'You have Disadvantage on Strength (Athletics) checks and cannot benefit from the Extra Attack or Two-Weapon Fighting features more than once per Short Rest without taking 1d4 Piercing recoil.',
+            recovery: '4 days of Long Rest recovery, Lesser Restoration, or a DC 15 Wisdom (Medicine) check during a Long Rest.',
+            narration: 'A deep puncture pins muscle to bone; every full swing sends a lightning jab down your arm.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 2,
+            name: 'Lodged Splinter or Barb',
+            effect: 'Your Speed decreases by 5 feet, and you have Disadvantage on Dexterity (Stealth) checks due to a stiff, painful limp.',
+            recovery: '2 days of Long Rest recovery or receiving any magical healing after extraction.',
+            narration: 'A broken tip stays buried beneath the muscle, grinding sharply whenever you shift weight.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Through-and-Through Graze (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves twin puckered entry-and-exit scars on your shoulder or calf.',
+            narration: 'The point punches clean through soft tissue, missing bone and artery by sheer luck.'
+          }
+        ],
+
+        bludgeoning: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Shattered Kneecap',
+            effect: 'Your Speed is reduced by 15 feet (minimum 5 feet), and you fall Prone whenever you fail a Strength or Dexterity saving throw. You must use a crutch or brace to walk normally.',
+            recovery: 'Permanent until healed by Regenerate, Greater Restoration + 14 days of rest, or a fitted mechanical brace.',
+            narration: 'A sickening crack echoes over the clash of combat as bone splinters beneath overwhelming force.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 12,
+            name: 'Severe Concussion',
+            effect: 'You have Disadvantage on Intelligence, Wisdom, and Charisma checks, and on Constitution saving throws made to maintain Concentration. You cannot take Reactions on the first round of combat.',
+            recovery: '12 days of Long Rest recovery or Greater Restoration.',
+            narration: 'The world tilts sideways in a white flash; double vision and a dull pounding refuse to subside.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Buckled Shield or Cracked Weapon Haft',
+            effect: 'Your equipped shield loses 1 AC bonus (minimum +1) or your held weapon/focus suffers a -1 penalty to attack rolls until braced and straightened.',
+            recovery: 'Repairable via Mending, 1 hour with Smith’s or Carpenter’s Tools (DC 13), or replacement.',
+            narration: 'Iron groans and hardwood splinters as your gear absorbs the brunt of the bone-crushing blow.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 5,
+            name: 'Cracked Ribs',
+            effect: 'Whenever you take the Attack or Dash action in combat, you must succeed on a DC 12 Constitution saving throw or have Disadvantage on your next D20 Test before the end of your next turn.',
+            recovery: '5 days of Long Rest recovery, Lesser Restoration, or a DC 15 Wisdom (Medicine) check during a Long Rest.',
+            narration: 'A tight band of violet bruising wraps your torso; every laugh, cough, or strike stabs sharply.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 2,
+            name: 'Dislocated Fingers or Wrist',
+            effect: 'You have Disadvantage on Dexterity (Sleight of Hand) checks and on ability checks made with Artisan’s or Thieves’ Tools.',
+            recovery: '2 days of Long Rest recovery or receiving any magical healing.',
+            narration: 'Swollen, stiff knuckles throb mercilessly, making fine grip work clumsy and slow.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Rung Bell (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves a crooked nose ridge or chipped tooth.',
+            narration: 'The shockwave rattles your teeth and knocks the wind from your chest, leaving you gasping in the dirt.'
+          }
+        ],
+
+        fire: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Charred Nerves & Fused Flesh',
+            effect: 'Your maximum Hit Points are reduced by 10% (rounded down, minimum 5), and you have Disadvantage on Dexterity saving throws due to tight, seared muscle tissue.',
+            recovery: 'Permanent until restored by Regenerate or Greater Restoration paired with master alchemical grafting.',
+            narration: 'Blistering flame welds cloth to skin; even after the fire dies, blackened scar tissue pulls tight against your bones.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 10,
+            name: 'Scorched Airways',
+            effect: 'You have Vulnerability to inhaled gases/fumes, your voice is a dry rasp (Disadvantage on Charisma (Persuasion) checks), and you cannot benefit from Short Rest Hit Point Dice healing without drinking double water.',
+            recovery: '10 days of Long Rest recovery or Greater Restoration.',
+            narration: 'Superheated air sears your throat and lungs; every exhale tastes of ash and iron.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Melted Clasp & Singed Pack',
+            effect: 'Nonmagical parchment, rations, or rope in your pack ignite and are ruined (1d4 items), OR your metal armor warps from heat, imposing -1 AC until reforged.',
+            recovery: 'Repairable via Mending (for minor singes), 1 hour with Smith’s/Tinker’s Tools, or replacing burned gear.',
+            narration: 'Curling black smoke rises from your pack as leather shrivels and heated metal glows dull orange.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 4,
+            name: 'Blistered Palm & Forearms',
+            effect: 'You have Disadvantage on saving throws to avoid being disarmed and a -2 penalty to melee weapon damage rolls as painful blisters burst against your grip.',
+            recovery: '4 days of Long Rest recovery, Lesser Restoration, or a DC 15 Wisdom (Medicine) check with cooling salves during a Long Rest.',
+            narration: 'Raw, weeping blisters wrap your hands; holding steel feels like grasping glowing coals.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 2,
+            name: 'Heat-Seared Skin',
+            effect: 'You suffer a -2 penalty to Constitution saving throws against Fire damage and extreme heat while the burn remains raw.',
+            recovery: '2 days of Long Rest recovery or receiving any magical healing.',
+            narration: 'Tight, reddened burns radiate dull heat across your neck and shoulders.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Cinder Brand (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves singed hair and an ember-patterned burn scar.',
+            narration: 'The fireball rolls past your cloak—you collapse coughing smoke with glowing ash stenciled onto your skin.'
+          }
+        ],
+
+        cold: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Blackened Frostbite Extremities',
+            effect: 'Frozen tissue dies in your toes or fingers: your Speed decreases by 10 feet, and you have Disadvantage on Dexterity (Sleight of Hand) and weapon attack rolls using the affected hand.',
+            recovery: 'Permanent until restored by Regenerate or specialized amputation and prosthetic fitting.',
+            narration: 'Unnatural rime creeps beneath your nails and turns pale skin waxy and dead black.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 9,
+            name: 'Deep Core Hypothermia',
+            effect: 'Your initiative rolls have Disadvantage, and whenever you take Cold damage, your Speed is reduced by 10 feet until the end of your next turn.',
+            recovery: '9 days of Long Rest recovery in warmth or Greater Restoration.',
+            narration: 'No cloak or campfire seems to reach the hollow icicle lodged behind your sternum.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Brittle Cryo-Fractured Gear',
+            effect: 'Your primary weapon or armor turns glass-brittle: it suffers -1 to attack rolls or -1 AC, and on a natural 1 attack roll the weapon cracks completely until repaired.',
+            recovery: 'Repairable via Mending, 1 hour with Smith’s Tools and forge tempering, or replacement.',
+            narration: 'Frost spiderwebs across tempered steel with a sharp crystalline ping, compromising its integrity.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 4,
+            name: 'Numbing Joint Stiffness',
+            effect: 'You cannot take Opportunity Attacks or Reactions that require movement, and you have Disadvantage on Dexterity (Acrobatics) checks.',
+            recovery: '4 days of Long Rest recovery, Lesser Restoration, or a DC 15 Wisdom (Medicine) check during a Long Rest.',
+            narration: 'Your elbows and knees lock like rusted hinges whenever you stop moving for even a breath.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 2,
+            name: 'Chattering Shivers',
+            effect: 'You have Disadvantage on Dexterity (Stealth) checks and on Constitution saving throws to maintain Concentration while in cool or damp areas.',
+            recovery: '2 days of Long Rest recovery or receiving any magical healing.',
+            narration: 'Uncontrollable tremors rattle your gear and cloud your breath even in mild air.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Rime-Kissed Chill (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves a permanent silver-white streak in your hair or frost-etched veins on your cheek.',
+            narration: 'Ice crystallizes across your lashes before shattering away as you hit the ground.'
+          }
+        ],
+
+        lightning: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Fried Motor Pathways',
+            effect: 'Your nervous system misfires under stress: whenever you roll a 1–3 on any d20 attack roll or Dexterity check, your muscles lock and you lose your Bonus Action and Reaction until your next turn.',
+            recovery: 'Permanent until cured by Regenerate or Greater Restoration.',
+            narration: 'Blinding voltage arcs through your spine, leaving branching Lichtenberg burns and permanent nerve damage.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 10,
+            name: 'Cardiac Arrhythmia',
+            effect: 'You cannot benefit from the Dash action on consecutive turns. Whenever you regain Hit Points from a Short Rest, you regain only half the rolled amount.',
+            recovery: '10 days of Long Rest recovery or Greater Restoration.',
+            narration: 'Your heartbeat stutters in jagged bursts, hammering violently at the base of your skull.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Shorted Focus or Magnetized Steel',
+            effect: 'Your spellcasting focus, wand, or hextech device shorts out (imposing -1 to spell attack rolls), OR your metal weapon/armor magnetizes (-1 AC or -1 to hit against metal-clad foes).',
+            recovery: 'Repairable via Mending, 1 hour with Tinker’s Tools / Arcana (DC 13), or replacement.',
+            narration: 'Blue sparks dance across your gear with the sharp tang of ozone before dying in a puff of acrid smoke.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 4,
+            name: 'Voltaic Tremor',
+            effect: 'You have Disadvantage on ranged attack rolls and Dexterity (Sleight of Hand) checks as residual static jerks your hands.',
+            recovery: '4 days of Long Rest recovery, Lesser Restoration, or a DC 15 Wisdom (Medicine) check during a Long Rest.',
+            narration: 'Tiny static arcs snap between your fingertips every time you draw a bowstring or trace a rune.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 2,
+            name: 'Frayed Reflexes',
+            effect: 'You take a -3 penalty to Initiative rolls while your muscles remain stiff from electrical shock.',
+            recovery: '2 days of Long Rest recovery or receiving any magical healing.',
+            narration: 'Your limbs feel heavy and buzz like a struck tuning fork.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Lichtenberg Trace (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves striking, fern-like pale lightning scars branching down your arm.',
+            narration: 'The arc grounds out through your boot heels, leaving your hair standing on end and your jaw clenched.'
+          }
+        ],
+
+        thunder: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Ruptured Eardrums',
+            effect: 'You have the Deafened condition, automatically fail Wisdom (Perception) checks relying on hearing, and have Disadvantage on Initiative rolls.',
+            recovery: 'Permanent until cured by Regenerate or Greater Restoration.',
+            narration: 'The concussive detonation erases every sound on the battlefield, replacing the world with hollow silence and warm blood at your ears.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 10,
+            name: 'Shattered Inner-Ear Vertigo',
+            effect: 'Whenever you move more than half your Speed on a turn, you must succeed on a DC 13 Constitution saving throw or fall Prone. You have Disadvantage on Dexterity (Acrobatics) checks.',
+            recovery: '10 days of Long Rest recovery or Greater Restoration.',
+            narration: 'The floor pitches like a storm-tossed deck every time you turn your head too quickly.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Shattered Vials & Cracked Lenses',
+            effect: '1d3 glass items (potions, alchemist flasks, goggles, or crystal spell foci) shatter in your pack. If you have none, your shield or armor joints loosen (-1 AC).',
+            recovery: 'Non-consumables repairable via Mending or Tinker’s/Glassblower’s Tools; spilled potions must be replaced.',
+            narration: 'A violent acoustic shockwave reduces glass to powder and rattles every rivet in your gear.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 4,
+            name: 'Persistent Tinnitus',
+            effect: 'You have Disadvantage on Wisdom (Perception) checks relying on hearing and on Constitution saving throws made to maintain Concentration.',
+            recovery: '4 days of Long Rest recovery, Lesser Restoration, or a DC 15 Wisdom (Medicine) check during a Long Rest.',
+            narration: 'A relentless, high-pitched shriek drowns out whispers and fractures your focus.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 1,
+            name: 'Rattled Chest',
+            effect: 'Your Speed decreases by 5 feet and you have Disadvantage on Strength (Athletics) checks to shove or resist being pushed.',
+            recovery: '1 day of Long Rest recovery or receiving any magical healing.',
+            narration: 'The bass shockwave bruises your sternum, leaving your stance shaky and breathless.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Shockwave Ring (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves burst crimson capillaries around your eyes for a week.',
+            narration: 'Air slams into you like an invisible wall, skidding you backward across the floor.'
+          }
+        ],
+
+        acid: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Dissolved Tendons',
+            effect: 'Corrosive burns eat deep into your dominant arm or leg: you have Disadvantage on all Strength-based D20 Tests and your carrying capacity is halved.',
+            recovery: 'Permanent until restored by Regenerate or specialized flesh-grafting + Greater Restoration.',
+            narration: 'Hissing emerald bile eats past leather and muscle, leaving glossy, pitted trenches down to white bone.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 12,
+            name: 'Caustic Facial Disfigurement',
+            effect: 'You have Disadvantage on Charisma (Persuasion) checks and Advantage on Charisma (Intimidation) checks. Bright light or wind stings the raw tissue (-2 to visual Perception).',
+            recovery: '12 days of Long Rest recovery or Greater Restoration (cosmetic scars remain unless magically removed).',
+            narration: 'Acids peel away skin along your jaw and cheek in smoking rivulets.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Corroded Armor or Etched Blade',
+            effect: 'Your worn armor takes a cumulative -1 penalty to AC, OR your primary weapon loses its edge (-1 to damage rolls, minimum 1).',
+            recovery: 'Repairable via Mending (if nonmagical and minor), 1 hour with Smith’s Tools (DC 14), or replacement.',
+            narration: 'Pungent green steam billows from your gear as acid pits steel and dissolves stitching.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 4,
+            name: 'Weeping Chemical Burns',
+            effect: 'Wearing Medium or Heavy armor or carrying a heavy pack chafes the open sores, reducing your Speed by 5 feet and imposing Disadvantage on Constitution saving throws against Exhaustion.',
+            recovery: '4 days of Long Rest recovery, Lesser Restoration, or a DC 15 Wisdom (Medicine) check with neutralizing poultices.',
+            narration: 'Every shift of leather or mail drags across raw, sizzling skin.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 2,
+            name: 'Stinging Fumes',
+            effect: 'Watery, irritated eyes give you Disadvantage on Intelligence (Investigation) and Wisdom (Perception) checks relying on fine visual detail.',
+            recovery: '2 days of Long Rest recovery or receiving any magical healing.',
+            narration: 'Caustic mist burns your eyes and sinuses, forcing constant blinking.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Acid Splash Freckles (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves speckled, glossy pale pockmarks along your forearm.',
+            narration: 'You twist away just in time, taking only a stinging splatter across your sleeve and wrist.'
+          }
+        ],
+
+        poison: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Organ Necrosis (Chronic Toxin)',
+            effect: 'Your Constitution score is effectively reduced by 2 (minimum 6), lowering your Hit Point maximum and Constitution saving throws accordingly.',
+            recovery: 'Permanent until purged by Greater Restoration + Regenerate or a legendary bespoke antitoxin.',
+            narration: 'Dark venom pools in your vitals, turning your pulse sluggish and tinting your veins an ominous slate green.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 9,
+            name: 'Lingering Neurotoxin',
+            effect: 'Whenever you roll a 1–5 on a Constitution saving throw or begin combat, you have the Poisoned condition until the end of your first turn (Disadvantage on attack rolls and ability checks).',
+            recovery: '9 days of Long Rest recovery or Greater Restoration.',
+            narration: 'Waves of cold sweat and sudden paralysis ambush your body whenever adrenaline spikes.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Contaminated Rations & Canteen',
+            effect: 'All nonmagical food, water, and 1 unsealed potion/component pouch are tainted; consuming them inflicts the Poisoned condition for 1 hour. Alternatively, venom coats your hilt, dealing 1d4 Poison damage on grip until cleaned.',
+            recovery: 'Cleansed via Purify Food and Drink, 1 hour of thorough scrubbing with Alchemist’s Supplies/Herbalism Kit, or replacement.',
+            narration: 'Foul greenish ichor soaks through your belt pouches and stains your leather grip.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 4,
+            name: 'Bile & Nausea',
+            effect: 'You cannot regain Hit Points from drinking nonmagical tonics or eating meals, and you have Disadvantage on Constitution saving throws against Poison or disease.',
+            recovery: '4 days of Long Rest recovery, Lesser Restoration, or a DC 15 Wisdom (Medicine) / Herbalism check during a Long Rest.',
+            narration: 'Your stomach heaves at the smell of blood or iron; every breath feels thick and feverish.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 2,
+            name: 'Dilated Vision & Dizziness',
+            effect: 'You have Disadvantage on Wisdom (Insight) and Wisdom (Survival) checks while the residual venom clears your bloodstream.',
+            recovery: '2 days of Long Rest recovery or Lesser Restoration / magical healing.',
+            narration: 'Halos blur around every torchlight as your vision swims in slow pulses.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Venom Flush (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves faint dark-veined discoloration near the wound site.',
+            narration: 'Your blood fights off the worst of the toxin, leaving you pale, drenched in sweat, and drained.'
+          }
+        ],
+
+        necrotic: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Withered Soul-Blight',
+            effect: 'Your Hit Point maximum is reduced by 20% (rounded down), and healing spells restore only half as many Hit Points to you until cleansed.',
+            recovery: 'Permanent until removed by Regenerate, Greater Restoration cast at 6th level+, or a sacred cleansing rite.',
+            narration: 'A patch of your chest turns dry, grey, and deathly cold—life magic recoils from the hollow scar.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 14,
+            name: 'Grave-Touched Limb',
+            effect: 'One arm or leg grows gaunt and lifeless: you have Disadvantage on Strength checks and saving throws, and Undead have Advantage on Wisdom (Perception) checks to sense your life force within 60 feet.',
+            recovery: '14 days of Long Rest recovery or Greater Restoration.',
+            narration: 'Grey rot steals the warmth from your flesh, leaving your skin paper-thin over stark bone.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Rotted Leather & Tainted Focus',
+            effect: 'Nonmagical leather straps, boots, or wooden weapon hafts crumble (-5 ft Speed from ruined boots OR -1 AC from rotted armor bindings), or your holy/arcane focus dulls (-1 to spell DC/attacks until reconsecrated).',
+            recovery: 'Repairable via Mending + Ceremony/blessing, 1 hour with Leatherworker’s/Woodcarver’s Tools, or replacement.',
+            narration: 'Centuries of decay race across your gear in a single second, turning supple leather to flaking dust.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 5,
+            name: 'Festering Shadow Wound',
+            effect: 'Whenever you spend Hit Point Dice during a Short Rest, roll each die twice and take the lower result.',
+            recovery: '5 days of Long Rest recovery, Lesser Restoration, or a DC 15 Wisdom (Medicine) / Intelligence (Religion) check during a Long Rest.',
+            narration: 'Thin wisps of black mist seep from the edges of your bandages whenever dusk falls.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 2,
+            name: 'Mortuary Pallor',
+            effect: 'You have Disadvantage on Death Saving Throws (rolling 10+ still succeeds, but roll two d20s and take the lower) until your vitality stabilizes.',
+            recovery: '2 days of Long Rest recovery or receiving any magical healing.',
+            narration: 'Your lips take on an ashen tint and shadows seem to cling a heartbeat too long to your heels.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Brush of the Shroud (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves an ashen, cold-to-the-touch scar shaped like a clutching handprint.',
+            narration: 'You hear a whisper from beyond the veil before snapping back to the living world.'
+          }
+        ],
+
+        radiant: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Sun-Burned Retinas',
+            effect: 'You lose Darkvision (if you had it), cannot see farther than 30 feet in Bright Light, and have Disadvantage on visual Wisdom (Perception) checks.',
+            recovery: 'Permanent until healed by Regenerate or Greater Restoration.',
+            narration: 'Blinding celestial brilliance sears an eternal golden halo across your vision.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 10,
+            name: 'Seared Celestial Brand',
+            effect: 'You emit faint Dim Light in a 5-foot radius that you cannot suppress (imposing Disadvantage on Dexterity (Stealth) checks in darkness), and Fiends/Celestials immediately sense your presence within 30 feet.',
+            recovery: '10 days of Long Rest recovery or Greater Restoration.',
+            narration: 'Luminous golden fractures pulse beneath your skin like cracks in alabaster.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Bleached Cloak & Overloaded Focus',
+            effect: 'Your dark/camouflaged cloak is bleached chalk-white (Disadvantage on Stealth checks), OR your weapon/focus is overcharged and warped (-1 to attack rolls until cooled and recalibrated).',
+            recovery: 'Repairable via Mending, re-dyeing/recalibration (1 hour with Weaver’s or Smith’s Tools), or replacement.',
+            narration: 'Incandescent light strips all pigment from your cloak and leaves metallic edges glowing white-hot.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 4,
+            name: 'Photophobia & Solar Migraine',
+            effect: 'While in direct sunlight or Bright Light, you have Disadvantage on attack rolls and on Wisdom (Perception) checks relying on sight.',
+            recovery: '4 days of Long Rest recovery, Lesser Restoration, or a DC 15 Wisdom (Medicine) check during a Long Rest.',
+            narration: 'Every glint of daylight drives white-hot needles behind your temples.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 2,
+            name: 'Dazzling Afterimages',
+            effect: 'You suffer a -2 penalty to ranged attack rolls and Constitution saving throws to maintain Concentration as bright spots drift across your sight.',
+            recovery: '2 days of Long Rest recovery or receiving any magical healing.',
+            narration: 'Violet and gold starbursts linger over every silhouette you try to aim at.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Starlight Singe (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves faint, luminous gold filigree lines tracing your collarbone.',
+            narration: 'Holy radiance washes over you like noon sun through a magnifying lens, leaving you spent and squinting.'
+          }
+        ],
+
+        force: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Spatial Tissue Fracture',
+            effect: 'Whenever you teleport, move through magical terrain, or take Force damage, you take an extra 1d8 Force damage and your Speed drops by 10 feet until the end of your next turn.',
+            recovery: 'Permanent until stabilized by Regenerate or Greater Restoration.',
+            narration: 'Pure arcane energy warps the air inside your chest; faint violet ripples still distort the edges of your silhouette.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 10,
+            name: 'Crushed Internal Equilibrium',
+            effect: 'You have Disadvantage on Strength saving throws against being pushed, pulled, or knocked Prone, and whenever you take damage you are pushed 5 feet away from the source.',
+            recovery: '10 days of Long Rest recovery or Greater Restoration.',
+            narration: 'Gravity feels unreliable beneath your boots, as if reality still remembers the kinetic shockwave.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Shattered Buckles & Warped Focus',
+            effect: 'Your equipped armor plates buckle inward (-1 AC) OR your arcane focus/component pouch fractures (casting spells with Material components requires a DC 12 Arcana check or costs your Bonus Action too).',
+            recovery: 'Repairable via Mending, 1 hour with Smith’s or Tinker’s Tools (DC 13), or replacement.',
+            narration: 'An invisible hammer flattens steel and snaps leather fasteners cleanly off your harness.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 4,
+            name: 'Arcane Feedback Ache',
+            effect: 'Whenever you cast a spell of 1st level or higher or activate a magic item, you suffer a -2 penalty to your next Constitution saving throw to maintain Concentration.',
+            recovery: '4 days of Long Rest recovery, Lesser Restoration, or a DC 15 Intelligence (Arcana) / Wisdom (Medicine) check during a Long Rest.',
+            narration: 'Invisible ripples shudder through your ribs each time you draw upon the Weave.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 2,
+            name: 'Kinetic Bruising',
+            effect: 'Your jumping distances are halved and your Speed is reduced by 5 feet.',
+            recovery: '2 days of Long Rest recovery or receiving any magical healing.',
+            narration: 'Deep, colorless soreness aches along every muscle that absorbed the raw arcane slam.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Gravity Snap (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves a faint geometric ring-scar where the arcane blast impacted.',
+            narration: 'The invisible blast lifts you off your heels and drops you hard, knocking every ounce of breath loose.'
+          }
+        ],
+
+        psychic: [
+          {
+            min: 1, max: 1, severity: 'catastrophic', recoveryType: 'permanent', defaultDays: 0,
+            name: 'Fractured Psyche',
+            effect: 'You have Disadvantage on Intelligence, Wisdom, and Charisma saving throws, and whenever you roll a natural 1 on a D20 Test, you have the Frightened condition until the end of your next turn.',
+            recovery: 'Permanent until mended by Greater Restoration (cast twice over 2 days), Heal, or Wish.',
+            narration: 'Something inside your mind snaps like thin glass—quiet whispers echo in the cracks whenever silence falls.'
+          },
+          {
+            min: 2, max: 4, severity: 'severe', recoveryType: 'days', defaultDays: 10,
+            name: 'Haunted Paranoia',
+            effect: 'You cannot benefit from the Help action from allies unless they spend a Bonus Action reassuring you, and you have Disadvantage on Wisdom (Insight) and Charisma (Persuasion) checks.',
+            recovery: '10 days of Long Rest recovery or Greater Restoration (Calm Emotions suppresses it for 1 hour).',
+            narration: 'Every shadow looks like an ambush and every friendly glance carries an imagined knife.'
+          },
+          {
+            min: 5, max: 8, severity: 'equipment', recoveryType: 'repair', defaultDays: 0,
+            name: 'Mental Block on Gear / Spellbook',
+            effect: 'A psychic blindspot clouds your muscle memory: you lose Weapon Mastery properties on your primary weapon OR cannot prepare/read 1 random spell/ritual from your focus or spellbook until you re-study it.',
+            recovery: 'Restored via 1 hour of focused drill/study during a Short or Long Rest, Lesser Restoration, or Calm Emotions.',
+            narration: 'You stare down at your own weapon or notes and, for a terrifying moment, the runes and grip feel utterly alien.'
+          },
+          {
+            min: 9, max: 13, severity: 'moderate', recoveryType: 'days', defaultDays: 4,
+            name: 'Splintered Focus',
+            effect: 'You have Disadvantage on Constitution saving throws made to maintain Concentration and on Intelligence checks.',
+            recovery: '4 days of Long Rest recovery, Lesser Restoration, or a DC 15 Wisdom (Medicine) / Insight counseling check during a Long Rest.',
+            narration: 'Phantom syllables bleed across your thoughts every time you try to hold a spell or plan.'
+          },
+          {
+            min: 14, max: 17, severity: 'minor', recoveryType: 'days', defaultDays: 2,
+            name: 'Nosebleed & Sensory Static',
+            effect: 'You take a -2 penalty to Wisdom (Perception) checks and Initiative rolls as brief migraines pulse behind your eyes.',
+            recovery: '2 days of Long Rest recovery or receiving any magical healing.',
+            narration: 'A thin crimson trickle runs from your nose accompanied by the metallic taste of copper.'
+          },
+          {
+            min: 18, max: 20, severity: 'close', recoveryType: 'days', defaultDays: 1,
+            name: 'Mind-Scour Echo (Close Call)',
+            effect: 'You gain 1 Exhaustion level (2024 rules: -2 penalty to all D20 Tests and -5 ft Speed).',
+            recovery: '1 Long Rest removes the Exhaustion level; leaves a permanent silver-eyed thousand-yard stare or recurring vivid dream.',
+            narration: 'Your consciousness reels back from the brink, leaving your temples throbbing and your memory of the blow strangely blank.'
+          }
+        ]
+      };
+    }
+
+    /* =========================================================================
+       3. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+       ========================================================================= */
+    const STORAGE_KEYS = {
+      tables: 'li_2024_custom_tables_v1',
+      tracker: 'li_2024_active_tracker_v1',
+      notes: 'li_2024_char_notes_v1'
+    };
+
+    const state = {
+      activeTab: 'quick-roll',
+      selectedDamage: 'slashing',
+      severityMod: 0,
+      severityModLabel: 'Normal',
+      currentResult: null,
+      trackerFilter: 'ALL',
+      editorDamage: 'slashing',
+      editingIndex: null,
+      tables: loadJSON(STORAGE_KEYS.tables, null) || buildDefaultTables(),
+      tracker: loadJSON(STORAGE_KEYS.tracker, []),
+      charNotes: loadJSON(STORAGE_KEYS.notes, {})
+    };
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.tables, JSON.stringify(state.tables));
+        localStorage.setItem(STORAGE_KEYS.tracker, JSON.stringify(state.tracker));
+        localStorage.setItem(STORAGE_KEYS.notes, JSON.stringify(state.charNotes));
+      } catch (e) {
+        showToast('Storage warning: Could not persist to localStorage.');
+      }
+    }
+
+    /* =========================================================================
+       4. UTILITIES (ACCENT THEME, CLIPBOARD, TOAST, MODAL, ESCAPING)
+       ========================================================================= */
+    function getDamageMeta(id) {
+      return DAMAGE_TYPES.find(d => d.id === id) || DAMAGE_TYPES[0];
+    }
+
+    function applyThemeAccent(damageId) {
+      const meta = getDamageMeta(damageId);
+      const root = document.documentElement;
+      root.style.setProperty('--accent-primary', meta.primary);
+      root.style.setProperty('--accent-secondary', meta.secondary);
+      root.style.setProperty('--accent-rgb', meta.rgb);
+      root.style.setProperty('--accent2-rgb', meta.rgb2);
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2400);
+    }
+
+    /**
+     * Reliable clipboard copy compatible with sandboxed iFrames and offline files.
+     */
+    function copyToClipboard(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast(successMsg || 'Copied to clipboard!');
+          return;
+        }
+      } catch (err) {
+        // Fallback below
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg || 'Copied to clipboard!'))
+          .catch(() => showToast('Unable to access clipboard in this browser.'));
+      } else {
+        showToast('Unable to copy automatically.');
+      }
+    }
+
+    let pendingModalAction = null;
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMessage').textContent = message;
+      pendingModalAction = onConfirm;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('open');
+      pendingModalAction = null;
+    }
+
+    /* =========================================================================
+       5. ROLL & LOOKUP ENGINE
+       ========================================================================= */
+    function lookupEntry(damageId, finalRoll) {
+      const table = state.tables[damageId] || [];
+      const clamped = Math.max(1, Math.min(20, finalRoll));
+      return table.find(row => clamped >= row.min && clamped <= row.max) || table[table.length - 1];
+    }
+
+    function formatChatSummary(res) {
+      const meta = getDamageMeta(res.damageId);
+      const sev = SEVERITY_META[res.entry.severity];
+      const charPart = res.character ? ` (${res.character})` : '';
+      const modStr = res.modifier !== 0 ? ` [Raw ${res.rawRoll} ${res.modifier}]` : '';
+      return [
+        `🩸 **LINGERING INJURY${charPart.toUpperCase()}**`,
+        `**${res.entry.name}** — *${meta.name} | ${sev.label} (Roll: ${res.finalRoll}${modStr})*`,
+        `> **Effect:** ${res.entry.effect}`,
+        `> **Recovery:** ${res.entry.recovery}`,
+        `> *${res.entry.narration}*`
+      ].join('\n');
+    }
+
+    function performRoll(manualRaw = null) {
+      const rawRoll = manualRaw !== null
+        ? Math.max(1, Math.min(20, manualRaw))
+        : Math.floor(Math.random() * 20) + 1;
+      const modifier = state.severityMod;
+      const finalRoll = Math.max(1, Math.min(20, rawRoll + modifier));
+      const damageId = state.selectedDamage;
+      const entry = lookupEntry(damageId, finalRoll);
+      const character = document.getElementById('characterNameInput').value.trim();
+
+      const resultObj = {
+        damageId,
+        rawRoll,
+        modifier,
+        modifierLabel: state.severityModLabel,
+        finalRoll,
+        character,
+        entry: JSON.parse(JSON.stringify(entry))
+      };
+
+      state.currentResult = resultObj;
+
+      if (manualRaw !== null) {
+        renderSpotlight(resultObj, false);
+        return;
+      }
+
+      // Crisp ~350ms dice reveal animation
+      const emptyEl = document.getElementById('spotlightEmpty');
+      const contentEl = document.getElementById('spotlightContent');
+      emptyEl.style.display = 'none';
+      contentEl.style.display = 'block';
+
+      renderSpotlight(resultObj, true);
+      const numEl = document.getElementById('spotlightD20Num');
+      const badgeEl = document.getElementById('spotlightD20Badge');
+      if (!numEl || !badgeEl) return;
+
+      badgeEl.classList.add('rolling');
+      const startTime = performance.now();
+      const duration = 340;
+
+      function tick(now) {
+        const elapsed = now - startTime;
+        if (elapsed < duration) {
+          numEl.textContent = String(Math.floor(Math.random() * 20) + 1);
+          requestAnimationFrame(tick);
+        } else {
+          numEl.textContent = String(resultObj.finalRoll);
+          badgeEl.classList.remove('rolling');
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    /* =========================================================================
+       6. RENDERING: QUICK ROLL TAB
+       ========================================================================= */
+    function renderDamageGrid() {
+      const grid = document.getElementById('damageGrid');
+      grid.innerHTML = DAMAGE_TYPES.map(d => `
+        <button
+          type="button"
+          class="dmg-btn ${state.selectedDamage === d.id ? 'selected' : ''}"
+          data-damage="${d.id}"
+          style="--btn-color: ${d.primary}; --btn-rgb: ${d.rgb};"
+        >
+          <span class="dmg-icon">${d.icon}</span>
+          <span>${d.name}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('selectedDamageLabel').textContent = getDamageMeta(state.selectedDamage).name;
+    }
+
+    function renderQuickCharChips() {
+      const container = document.getElementById('quickCharChips');
+      const uniqueNames = [...new Set(state.tracker.map(item => item.character))].sort();
+      if (uniqueNames.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+      const currentInput = document.getElementById('characterNameInput').value.trim().toLowerCase();
+      container.innerHTML = uniqueNames.map(name => `
+        <button type="button" class="char-chip ${name.toLowerCase() === currentInput ? 'active' : ''}" data-char="${escapeHTML(name)}">
+          ${escapeHTML(name)}
+        </button>
+      `).join('');
+    }
+
+    function renderSpotlight(res, isAnimating) {
+      const emptyEl = document.getElementById('spotlightEmpty');
+      const contentEl = document.getElementById('spotlightContent');
+      if (!res) {
+        emptyEl.style.display = 'block';
+        contentEl.style.display = 'none';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      contentEl.style.display = 'block';
+
+      const meta = getDamageMeta(res.damageId);
+      const sev = SEVERITY_META[res.entry.severity];
+      const breakdown = res.modifier !== 0
+        ? `Raw ${res.rawRoll} (${res.modifier})`
+        : `Natural d20`;
+
+      contentEl.innerHTML = `
+        <div class="spotlight-top">
+          <div class="roll-readout">
+            <div class="d20-badge ${isAnimating ? 'rolling' : ''}" id="spotlightD20Badge">
+              <span class="d20-num" id="spotlightD20Num">${res.finalRoll}</span>
+              <span class="d20-sub">${breakdown}</span>
+            </div>
+            <div class="injury-heading-wrap">
+              <div class="tag-row">
+                <span class="badge ${sev.css}">${sev.label} (${sev.range})</span>
+                <span class="badge dmg-pill" style="--pill-rgb: ${meta.rgb};">${meta.name}</span>
+                ${res.character ? `<span class="badge" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.2);color:#fff;">${escapeHTML(res.character)}</span>` : ''}
+              </div>
+              <h2>${escapeHTML(res.entry.name)}</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="spotlight-grid">
+          <div class="glass-subpanel spotlight-box">
+            <h4>Mechanical Effect (2024 5e)</h4>
+            <p class="mechanical-text"><strong>${escapeHTML(res.entry.effect)}</strong></p>
+          </div>
+          <div class="glass-subpanel spotlight-box">
+            <h4>Recovery Path</h4>
+            <p class="recovery-text">${escapeHTML(res.entry.recovery)}</p>
+          </div>
+        </div>
+
+        <div class="narration-box">
+          <div class="narration-label">Scar &amp; Table Narration Prompt</div>
+          <p>"${escapeHTML(res.entry.narration)}"</p>
+        </div>
+
+        <div class="spotlight-actions">
+          <button type="button" id="assignTrackerBtn" class="btn-accent-soft">
+            + Assign to Tracker
+          </button>
+          <button type="button" id="copyChatBtn" class="btn-secondary">
+            Copy for Foundry / Discord
+          </button>
+          <button type="button" id="rerollSpotlightBtn" class="btn-secondary">
+            Reroll (${meta.name})
+          </button>
+        </div>
+      `;
+
+      document.getElementById('copyChatBtn').addEventListener('click', () => {
+        const liveChar = document.getElementById('characterNameInput').value.trim();
+        res.character = liveChar;
+        copyToClipboard(formatChatSummary(res), 'Copied summary for Foundry / Discord!');
+      });
+
+      document.getElementById('assignTrackerBtn').addEventListener('click', () => {
+        assignResultToTracker(res);
+      });
+
+      document.getElementById('rerollSpotlightBtn').addEventListener('click', () => {
+        performRoll(null);
+      });
+    }
+
+    function assignResultToTracker(res) {
+      const charInput = document.getElementById('characterNameInput');
+      const charName = charInput.value.trim() || 'Unnamed Hero';
+      const newRecord = {
+        id: 'inj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        character: charName,
+        damageId: res.damageId,
+        severity: res.entry.severity,
+        name: res.entry.name,
+        effect: res.entry.effect,
+        recovery: res.entry.recovery,
+        narration: res.entry.narration,
+        recoveryType: res.entry.recoveryType,
+        remainingDays: res.entry.recoveryType === 'days' ? Number(res.entry.defaultDays || 1) : 0,
+        createdAt: new Date().toISOString()
+      };
+
+      state.tracker.unshift(newRecord);
+      saveState();
+      updateTrackerBadge();
+      renderQuickCharChips();
+      renderTracker();
+      showToast(`Assigned "${newRecord.name}" to ${charName}.`);
+    }
+
+    /* =========================================================================
+       7. RENDERING: ACTIVE INJURIES TRACKER TAB
+       ========================================================================= */
+    function updateTrackerBadge() {
+      document.getElementById('trackerCountBadge').textContent = String(state.tracker.length);
+    }
+
+    function advancePartyRest(days) {
+      if (state.tracker.length === 0) {
+        showToast('No active injuries to advance.');
+        return;
+      }
+      let newlyRecovered = 0;
+      let decremented = 0;
+
+      state.tracker.forEach(item => {
+        if (item.recoveryType === 'days' && item.remainingDays > 0) {
+          const before = item.remainingDays;
+          item.remainingDays = Math.max(0, item.remainingDays - days);
+          decremented++;
+          if (before > 0 && item.remainingDays === 0) {
+            newlyRecovered++;
+          }
+        }
+      });
+
+      saveState();
+      renderTracker();
+
+      if (newlyRecovered > 0) {
+        showToast(`+${days} day(s): ${newlyRecovered} injury recovered!`);
+      } else if (decremented > 0) {
+        showToast(`Advanced recovery timers by ${days} day(s).`);
+      } else {
+        showToast('No day-based timers needed decrementing (only permanent/repair/recovered wounds remain).');
+      }
+    }
+
+    function renderTracker() {
+      updateTrackerBadge();
+      const pillsEl = document.getElementById('trackerFilterPills');
+      const container = document.getElementById('trackerContainer');
+
+      const characters = [...new Set(state.tracker.map(i => i.character))].sort();
+      if (state.trackerFilter !== 'ALL' && !characters.includes(state.trackerFilter)) {
+        state.trackerFilter = 'ALL';
+      }
+
+      // Filter pills
+      pillsEl.innerHTML = `
+        <button type="button" class="filter-pill ${state.trackerFilter === 'ALL' ? 'active' : ''}" data-filter="ALL">
+          All Characters (${state.tracker.length})
+        </button>
+        ${characters.map(c => {
+          const count = state.tracker.filter(i => i.character === c).length;
+          return `
+            <button type="button" class="filter-pill ${state.trackerFilter === c ? 'active' : ''}" data-filter="${escapeHTML(c)}">
+              ${escapeHTML(c)} (${count})
+            </button>
+          `;
+        }).join('')}
+      `;
+
+      if (state.tracker.length === 0) {
+        container.innerHTML = `
+          <div class="glass-panel spotlight-empty">
+            <h3>No Active Lingering Injuries</h3>
+            <p>Roll an injury on the Quick Roll tab and click "Assign to Tracker" to monitor party wounds and Long Rest timers here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const visibleChars = state.trackerFilter === 'ALL' ? characters : [state.trackerFilter];
+
+      container.innerHTML = visibleChars.map(charName => {
+        const items = state.tracker.filter(i => i.character === charName);
+        const noteVal = state.charNotes[charName] || '';
+
+        return `
+          <div class="glass-panel character-group">
+            <div class="character-group-header">
+              <h3>
+                ${escapeHTML(charName)}
+                <span class="badge" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.16);color:#cbd5e1;">
+                  ${items.length} ${items.length === 1 ? 'Injury' : 'Injuries'}
+                </span>
+              </h3>
+              <div class="char-note-bar">
+                <input
+                  type="text"
+                  class="glass-input char-note-input"
+                  data-char="${escapeHTML(charName)}"
+                  value="${escapeHTML(noteVal)}"
+                  placeholder="Character recovery note (e.g. Hex-Suite, Prosthetic, Cleric aid)..."
+                />
+              </div>
+            </div>
+
+            <div class="injury-list">
+              ${items.map(item => {
+                const meta = getDamageMeta(item.damageId);
+                const sev = SEVERITY_META[item.severity] || SEVERITY_META.moderate;
+                const isDayBased = item.recoveryType === 'days';
+                const isRecovered = isDayBased && item.remainingDays <= 0;
+
+                let timerHtml = '';
+                if (isRecovered) {
+                  timerHtml = `<span class="timer-pill recovered-pill">✓ Recovered!</span>`;
+                } else if (isDayBased) {
+                  timerHtml = `<span class="timer-pill">${item.remainingDays} ${item.remainingDays === 1 ? 'Day' : 'Days'} Remaining</span>`;
+                } else if (item.recoveryType === 'repair') {
+                  timerHtml = `<span class="timer-pill special-pill">Repair / Replace Gear</span>`;
+                } else {
+                  timerHtml = `<span class="timer-pill perm-pill">Permanent / High Magic</span>`;
+                }
+
+                return `
+                  <article class="glass-subpanel tracker-item ${isRecovered ? 'recovered' : ''}">
+                    <div class="tracker-item-main">
+                      <div class="tag-row">
+                        <span class="badge ${sev.css}">${sev.label}</span>
+                        <span class="badge dmg-pill" style="--pill-rgb: ${meta.rgb};">${meta.name}</span>
+                      </div>
+                      <div class="tracker-item-title">${escapeHTML(item.name)}</div>
+                      <p class="tracker-item-effect">${escapeHTML(item.effect)}</p>
+                      <p class="tracker-item-recovery"><strong>Recovery:</strong> ${escapeHTML(item.recovery)}</p>
+                    </div>
+
+                    <div class="tracker-item-controls">
+                      ${timerHtml}
+                      <div class="mini-btn-row">
+                        ${isDayBased ? `
+                          <button type="button" class="mini-btn" data-action="dec" data-id="${item.id}" title="Reduce 1 day">-1 Day</button>
+                          <button type="button" class="mini-btn" data-action="inc" data-id="${item.id}" title="Add 1 day">+1 Day</button>
+                        ` : ''}
+                        <button type="button" class="mini-btn" data-action="copy" data-id="${item.id}">Copy</button>
+                        <button type="button" class="mini-btn cure-btn" data-action="remove" data-id="${item.id}">
+                          ${isRecovered ? 'Clear' : 'Mark Cured'}
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       8. RENDERING: TABLES & EDITOR TAB
+       ========================================================================= */
+    function renderEditorPills() {
+      const container = document.getElementById('editorDamagePills');
+      container.innerHTML = DAMAGE_TYPES.map(d => `
+        <button
+          type="button"
+          class="filter-pill ${state.editorDamage === d.id ? 'active' : ''}"
+          data-editor-dmg="${d.id}"
+          style="${state.editorDamage === d.id ? `background: rgba(${d.rgb}, 0.32); border-color: rgba(${d.rgb}, 0.85);` : ''}"
+        >
+          ${d.name}
+        </button>
+      `).join('');
+    }
+
+    function renderEditorTable() {
+      renderEditorPills();
+      const container = document.getElementById('editorEntriesContainer');
+      const rows = state.tables[state.editorDamage] || [];
+      const meta = getDamageMeta(state.editorDamage);
+
+      container.innerHTML = rows.map((row, idx) => {
+        const sev = SEVERITY_META[row.severity];
+        const rangeLabel = row.min === row.max ? `Roll ${row.min}` : `Roll ${row.min}–${row.max}`;
+        const isEditing = state.editingIndex === idx;
+
+        const daysDesc = row.recoveryType === 'days'
+          ? `${row.defaultDays} default Long Rest day(s)`
+          : row.recoveryType === 'repair'
+            ? 'Gear Repair / Replacement'
+            : 'Permanent / Spell Cure';
+
+        return `
+          <div class="glass-panel entry-card">
+            <div class="entry-header">
+              <div class="tag-row">
+                <span class="entry-range">${rangeLabel}</span>
+                <span class="badge ${sev.css}">${sev.label}</span>
+                <span class="badge dmg-pill" style="--pill-rgb: ${meta.rgb};">${meta.name}</span>
+                <span class="entry-name">${escapeHTML(row.name)}</span>
+              </div>
+              <button type="button" class="mini-btn" data-edit-idx="${idx}">
+                ${isEditing ? 'Close' : 'Edit'}
+              </button>
+            </div>
+
+            <div class="entry-body">
+              <p><strong style="color:#fff;">Effect:</strong> ${escapeHTML(row.effect)}</p>
+              <p><strong style="color:#fff;">Recovery:</strong> ${escapeHTML(row.recovery)}</p>
+              <div class="entry-meta">
+                <span><strong>Tracker Timer:</strong> ${daysDesc}</span>
+                <span><strong>Scar / Prompt:</strong> <em>"${escapeHTML(row.narration)}"</em></span>
+              </div>
+            </div>
+
+            ${isEditing ? `
+              <form class="inline-edit-form" data-save-idx="${idx}">
+                <div class="field-group">
+                  <label class="field-label">Injury Name</label>
+                  <input type="text" name="name" class="glass-input" value="${escapeHTML(row.name)}" required />
+                </div>
+                <div class="field-group" style="display:grid; grid-template-columns: 1fr 120px; gap:10px;">
+                  <div class="field-group">
+                    <label class="field-label">Recovery Type</label>
+                    <select name="recoveryType" class="glass-select">
+                      <option value="days" ${row.recoveryType === 'days' ? 'selected' : ''}>Long Rest Days</option>
+                      <option value="repair" ${row.recoveryType === 'repair' ? 'selected' : ''}>Repair / Replace</option>
+                      <option value="permanent" ${row.recoveryType === 'permanent' ? 'selected' : ''}>Permanent / Spell</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Default Days</label>
+                    <input type="number" name="defaultDays" min="0" max="90" class="glass-input" value="${Number(row.defaultDays || 0)}" />
+                  </div>
+                </div>
+                <div class="field-group full-span">
+                  <label class="field-label">Mechanical Effect (2024 5e)</label>
+                  <textarea name="effect" rows="2" class="glass-textarea" required>${escapeHTML(row.effect)}</textarea>
+                </div>
+                <div class="field-group full-span">
+                  <label class="field-label">Recovery Path Description</label>
+                  <textarea name="recovery" rows="2" class="glass-textarea" required>${escapeHTML(row.recovery)}</textarea>
+                </div>
+                <div class="field-group full-span">
+                  <label class="field-label">Scar &amp; Narration Prompt</label>
+                  <input type="text" name="narration" class="glass-input" value="${escapeHTML(row.narration)}" />
+                </div>
+                <div class="inline-edit-actions">
+                  <button type="button" class="btn-secondary" data-cancel-edit="true">Cancel</button>
+                  <button type="submit" class="btn-accent-soft">Save Entry</button>
+                </div>
+              </form>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       9. JSON EXPORT / IMPORT / RESET
+       ========================================================================= */
+    function exportDataJSON() {
+      const payload = {
+        app: '5e-2024-lingering-injuries',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        tables: state.tables,
+        tracker: state.tracker,
+        charNotes: state.charNotes
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `lingering-injuries-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported custom tables & active tracker JSON.');
+    }
+
+    function importDataJSON(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+
+          if (parsed.tables && typeof parsed.tables === 'object') {
+            // Merge with defaults to ensure all 13 damage types remain present
+            const defaults = buildDefaultTables();
+            DAMAGE_TYPES.forEach(d => {
+              if (Array.isArray(parsed.tables[d.id]) && parsed.tables[d.id].length === 6) {
+                defaults[d.id] = parsed.tables[d.id];
+              }
+            });
+            state.tables = defaults;
+          }
+          if (Array.isArray(parsed.tracker)) {
+            state.tracker = parsed.tracker;
+          }
+          if (parsed.charNotes && typeof parsed.charNotes === 'object') {
+            state.charNotes = parsed.charNotes;
+          }
+
+          state.editingIndex = null;
+          saveState();
+          renderQuickCharChips();
+          renderTracker();
+          renderEditorTable();
+          showToast('Successfully imported JSON backup!');
+        } catch (err) {
+          showToast('Import failed: Please select a valid Lingering Injuries JSON file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* =========================================================================
+       10. EVENT WIRING & INITIALIZATION
+       ========================================================================= */
+    function initEvents() {
+      // Tab switching
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          state.activeTab = target;
+
+          document.querySelectorAll('.nav-tab').forEach(t => {
+            const active = t.dataset.tab === target;
+            t.classList.toggle('active', active);
+            t.setAttribute('aria-selected', String(active));
+          });
+
+          document.querySelectorAll('.tab-view').forEach(view => {
+            view.classList.toggle('active', view.id === `tab-${target}`);
+          });
+
+          if (target === 'active-tracker') renderTracker();
+          if (target === 'tables-editor') {
+            applyThemeAccent(state.editorDamage);
+            renderEditorTable();
+          } else {
+            applyThemeAccent(state.selectedDamage);
+          }
+        });
+      });
+
+      // Damage Type selector (Quick Roll)
+      document.getElementById('damageGrid').addEventListener('click', e => {
+        const btn = e.target.closest('.dmg-btn');
+        if (!btn) return;
+        state.selectedDamage = btn.dataset.damage;
+        applyThemeAccent(state.selectedDamage);
+        renderDamageGrid();
+      });
+
+      // Quick character chips
+      document.getElementById('quickCharChips').addEventListener('click', e => {
+        const chip = e.target.closest('.char-chip');
+        if (!chip) return;
+        document.getElementById('characterNameInput').value = chip.dataset.char;
+        renderQuickCharChips();
+      });
+
+      document.getElementById('characterNameInput').addEventListener('input', () => {
+        renderQuickCharChips();
+      });
+
+      // Severity modifier buttons
+      document.getElementById('modifierGroup').addEventListener('click', e => {
+        const btn = e.target.closest('.mod-btn');
+        if (!btn) return;
+        state.severityMod = Number(btn.dataset.mod);
+        state.severityModLabel = btn.dataset.label;
+        document.querySelectorAll('.mod-btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+
+      // Primary Roll button
+      document.getElementById('rollInjuryBtn').addEventListener('click', () => {
+        performRoll(null);
+      });
+
+      // Manual d20 Lookup
+      const triggerManualLookup = () => {
+        const val = parseInt(document.getElementById('manualRollInput').value, 10);
+        if (isNaN(val) || val < 1 || val > 20) {
+          showToast('Enter a d20 roll between 1 and 20.');
+          return;
+        }
+        performRoll(val);
+      };
+
+      document.getElementById('manualLookupBtn').addEventListener('click', triggerManualLookup);
+      document.getElementById('manualRollInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          triggerManualLookup();
+        }
+      });
+
+      // Party Rest Controls
+      document.getElementById('restOneDayBtn').addEventListener('click', () => advancePartyRest(1));
+      document.getElementById('restTwoDaysBtn').addEventListener('click', () => advancePartyRest(2));
+
+      // Tracker Filter Pills
+      document.getElementById('trackerFilterPills').addEventListener('click', e => {
+        const pill = e.target.closest('.filter-pill');
+        if (!pill) return;
+        state.trackerFilter = pill.dataset.filter;
+        renderTracker();
+      });
+
+      // Tracker Item Actions & Character Notes
+      const trackerContainer = document.getElementById('trackerContainer');
+      trackerContainer.addEventListener('click', e => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const idx = state.tracker.findIndex(i => i.id === id);
+        if (idx === -1) return;
+
+        const item = state.tracker[idx];
+        if (action === 'dec') {
+          item.remainingDays = Math.max(0, item.remainingDays - 1);
+          saveState();
+          renderTracker();
+        } else if (action === 'inc') {
+          item.remainingDays = item.remainingDays + 1;
+          saveState();
+          renderTracker();
+        } else if (action === 'copy') {
+          const fakeRes = {
+            damageId: item.damageId,
+            rawRoll: '-',
+            modifier: 0,
+            finalRoll: item.recoveryType === 'days' ? `${item.remainingDays}d left` : item.recoveryType,
+            character: item.character,
+            entry: item
+          };
+          copyToClipboard(formatChatSummary(fakeRes), `Copied ${item.character}'s injury!`);
+        } else if (action === 'remove') {
+          state.tracker.splice(idx, 1);
+          saveState();
+          renderQuickCharChips();
+          renderTracker();
+          showToast(`Removed "${item.name}" from ${item.character}.`);
+        }
+      });
+
+      trackerContainer.addEventListener('input', e => {
+        if (!e.target.classList.contains('char-note-input')) return;
+        const charName = e.target.dataset.char;
+        state.charNotes[charName] = e.target.value;
+        saveState();
+      });
+
+      // Editor Damage Pills
+      document.getElementById('editorDamagePills').addEventListener('click', e => {
+        const pill = e.target.closest('[data-editor-dmg]');
+        if (!pill) return;
+        state.editorDamage = pill.dataset.editorDmg;
+        state.editingIndex = null;
+        applyThemeAccent(state.editorDamage);
+        renderEditorTable();
+      });
+
+      // Editor Inline Edit & Save
+      const editorContainer = document.getElementById('editorEntriesContainer');
+      editorContainer.addEventListener('click', e => {
+        const editBtn = e.target.closest('[data-edit-idx]');
+        if (editBtn) {
+          const idx = Number(editBtn.dataset.editIdx);
+          state.editingIndex = state.editingIndex === idx ? null : idx;
+          renderEditorTable();
+          return;
+        }
+        if (e.target.closest('[data-cancel-edit]')) {
+          state.editingIndex = null;
+          renderEditorTable();
+        }
+      });
+
+      editorContainer.addEventListener('submit', e => {
+        const form = e.target.closest('.inline-edit-form');
+        if (!form) return;
+        e.preventDefault();
+        const idx = Number(form.dataset.saveIdx);
+        const fd = new FormData(form);
+        const row = state.tables[state.editorDamage][idx];
+        row.name = String(fd.get('name') || '').trim();
+        row.recoveryType = String(fd.get('recoveryType') || 'days');
+        row.defaultDays = Math.max(0, parseInt(String(fd.get('defaultDays') || '0'), 10) || 0);
+        row.effect = String(fd.get('effect') || '').trim();
+        row.recovery = String(fd.get('recovery') || '').trim();
+        row.narration = String(fd.get('narration') || '').trim();
+
+        state.editingIndex = null;
+        saveState();
+        renderEditorTable();
+        showToast(`Saved changes to "${row.name}".`);
+      });
+
+      // Export / Import / Reset
+      document.getElementById('exportJsonBtn').addEventListener('click', exportDataJSON);
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        document.getElementById('importJsonFile').click();
+      });
+      document.getElementById('importJsonFile').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (file) importDataJSON(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('resetTablesBtn').addEventListener('click', () => {
+        openConfirmModal(
+          'Reset All 13 Tables?',
+          'This will restore all 78 injury entries to their default 2024 5e values. Your Active Party Tracker will not be deleted.',
+          () => {
+            state.tables = buildDefaultTables();
+            state.editingIndex = null;
+            saveState();
+            renderEditorTable();
+            showToast('All 13 damage tables reset to defaults.');
+          }
+        );
+      });
+
+      // Modal events
+      document.getElementById('modalCancelBtn').addEventListener('click', closeConfirmModal);
+      document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+        if (typeof pendingModalAction === 'function') pendingModalAction();
+        closeConfirmModal();
+      });
+      document.getElementById('confirmModal').addEventListener('click', e => {
+        if (e.target.id === 'confirmModal') closeConfirmModal();
+      });
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      applyThemeAccent(state.selectedDamage);
+      renderDamageGrid();
+      renderQuickCharChips();
+      renderTracker();
+      renderEditorTable();
+      initEvents();
+    });
+  </script>
+</body>
+</html>
