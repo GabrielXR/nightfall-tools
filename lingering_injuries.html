@@ -1,0 +1,2985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lingering Injuries</title>
+  <!-- Optional Google Fonts with safe system fallbacks for offline play -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & DYNAMIC DAMAGE ACCENT VARIABLES
+       ========================================================================= */
+    :root {
+      --bg-obsidian: #07090f;
+      --bg-midnight: #0d1220;
+      --glass-bg: rgba(17, 20, 32, 0.64);
+      --glass-bg-strong: rgba(14, 17, 28, 0.85);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-border-hover: rgba(255, 255, 255, 0.28);
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      /* Dynamic accent defaults (updated smoothly when damage type changes) */
+      --accent-primary: #e11d48;
+      --accent-secondary: #94a3b8;
+      --accent-rgb: 225, 29, 72;
+      --accent2-rgb: 148, 163, 184;
+
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --font-display: 'Cinzel', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* =========================================================================
+       RESET & IFRAME-SAFE SCROLLING
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: auto;
+      min-height: 100%;
+      background: radial-gradient(circle at 50% 0%, #11182c 0%, var(--bg-obsidian) 70%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      padding-bottom: 84px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Hide any browser number spinners just in case */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    /* =========================================================================
+       AMBIENT GLOWING ORBS BACKGROUND
+       ========================================================================= */
+    .ambient-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.42;
+      transition: background 0.85s ease, opacity 0.6s ease;
+      will-change: transform;
+    }
+
+    .orb-1 {
+      width: 52vw;
+      height: 52vw;
+      max-width: 680px;
+      max-height: 680px;
+      top: -16%;
+      left: -10%;
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.75) 0%, rgba(var(--accent-rgb), 0) 70%);
+      animation: floatOrb1 22s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 48vw;
+      height: 48vw;
+      max-width: 620px;
+      max-height: 620px;
+      bottom: -18%;
+      right: -10%;
+      background: radial-gradient(circle, rgba(var(--accent2-rgb), 0.65) 0%, rgba(var(--accent2-rgb), 0) 70%);
+      animation: floatOrb2 26s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 34vw;
+      height: 34vw;
+      max-width: 440px;
+      max-height: 440px;
+      top: 42%;
+      left: 52%;
+      opacity: 0.22;
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.6) 0%, rgba(var(--accent2-rgb), 0) 72%);
+      animation: floatOrb3 30s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatOrb1 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(8%, 10%) scale(1.12); }
+    }
+    @keyframes floatOrb2 {
+      0% { transform: translate(0, 0) scale(1.04); }
+      100% { transform: translate(-9%, -8%) scale(0.94); }
+    }
+    @keyframes floatOrb3 {
+      0% { transform: translate(-20%, -10%) scale(0.95); }
+      100% { transform: translate(12%, 14%) scale(1.14); }
+    }
+
+    /* =========================================================================
+       FROSTED GLASS SURFACES
+       ========================================================================= */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 18px 44px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.25s ease, box-shadow 0.35s ease;
+    }
+
+    .glass-subpanel {
+      background: rgba(11, 14, 24, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-lg);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* =========================================================================
+       APP SHELL, HEADER & SAFE HAVEN RULE STRIP
+       ========================================================================= */
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 36px;
+    }
+
+    .app-header {
+      padding: 18px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-emblem {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.34), rgba(var(--accent2-rgb), 0.18));
+      border: 1px solid rgba(var(--accent-rgb), 0.58);
+      box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.3);
+      transition: all 0.5s ease;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 2.8vw, 2rem);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px;
+      background: rgba(8, 10, 18, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.22s ease;
+      min-height: 42px;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-tab.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.38), rgba(var(--accent2-rgb), 0.18));
+      border: 1px solid rgba(var(--accent-rgb), 0.55);
+      box-shadow: 0 4px 18px rgba(var(--accent-rgb), 0.25);
+    }
+
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 21px;
+      height: 21px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .nav-tab.active .tab-badge {
+      background: rgba(var(--accent-rgb), 0.9);
+    }
+
+    /* Compact Expandable Safe Haven Rule Strip */
+    .rule-strip {
+      border-radius: 12px;
+      background: rgba(8, 12, 22, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .rule-strip summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    .rule-strip summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .rule-pill-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .rule-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+      flex-shrink: 0;
+    }
+
+    .rule-chevron {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .rule-strip[open] .rule-chevron {
+      transform: rotate(180deg);
+    }
+
+    .rule-body {
+      padding: 0 14px 12px 30px;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Tab Panels */
+    .tab-view {
+      display: none;
+      animation: fadeSlideIn 0.28s ease;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================================
+       SECTION TITLES & INPUTS
+       ========================================================================= */
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .glass-input, .glass-select, .glass-textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: rgba(7, 10, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      min-height: 42px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-input:focus, .glass-select:focus, .glass-textarea:focus {
+      outline: none;
+      border-color: rgba(var(--accent-rgb), 0.8);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2);
+    }
+
+    .glass-input::placeholder, .glass-textarea::placeholder {
+      color: #64748b;
+    }
+
+    /* =========================================================================
+       QUICK ROLL TAB
+       ========================================================================= */
+    .quick-roll-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .control-card {
+      padding: 22px;
+    }
+
+    /* 13 Damage Type Grid */
+    .damage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+      gap: 9px;
+      margin-bottom: 20px;
+    }
+
+    .dmg-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-align: left;
+      min-height: 44px;
+      transition: all 0.2s ease;
+      overflow: hidden;
+    }
+
+    .dmg-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .dmg-btn .dmg-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      color: var(--btn-color);
+      transition: transform 0.2s ease;
+    }
+
+    .dmg-btn.selected {
+      background: linear-gradient(135deg, rgba(var(--btn-rgb), 0.34), rgba(var(--btn-rgb), 0.12));
+      border-color: rgba(var(--btn-rgb), 0.85);
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(var(--btn-rgb), 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .dmg-btn.selected .dmg-icon {
+      transform: scale(1.12);
+    }
+
+    /* Roll & Manual Lookup Action Row */
+    .roll-action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .btn-roll-primary {
+      flex: 1 1 280px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 15px 24px;
+      border-radius: 14px;
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.92), rgba(var(--accent2-rgb), 0.72));
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow:
+        0 8px 30px rgba(var(--accent-rgb), 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.16s ease, box-shadow 0.25s ease, filter 0.2s ease;
+    }
+
+    .btn-roll-primary:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 12px 36px rgba(var(--accent-rgb), 0.56),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      filter: brightness(1.06);
+    }
+
+    .btn-roll-primary:active {
+      transform: translateY(0) scale(0.99);
+    }
+
+    .manual-lookup-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 14px;
+      background: rgba(8, 11, 20, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+    }
+
+    .manual-lookup-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding-left: 4px;
+      white-space: nowrap;
+    }
+
+    .manual-d20-input {
+      width: 68px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 8px 6px;
+      min-height: 40px;
+    }
+
+    /* Shared Buttons */
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-height: 42px;
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-accent-soft {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      min-height: 42px;
+      color: #ffffff;
+      background: rgba(var(--accent-rgb), 0.26);
+      border: 1px solid rgba(var(--accent-rgb), 0.65);
+      transition: all 0.2s ease;
+    }
+
+    .btn-accent-soft:hover {
+      background: rgba(var(--accent-rgb), 0.42);
+      box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.28);
+    }
+
+    .btn-safe-haven {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-height: 42px;
+      color: #e0f2fe;
+      background: rgba(14, 165, 233, 0.22);
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      transition: all 0.2s ease;
+    }
+
+    .btn-safe-haven:hover {
+      background: rgba(14, 165, 233, 0.36);
+      color: #ffffff;
+    }
+
+    .btn-wilderness {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-height: 42px;
+      color: #d1fae5;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      transition: all 0.2s ease;
+    }
+
+    .btn-wilderness:hover {
+      background: rgba(16, 185, 129, 0.28);
+      color: #ffffff;
+    }
+
+    .btn-danger-soft {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      min-height: 38px;
+      color: #fecaca;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      transition: all 0.2s ease;
+    }
+
+    .btn-danger-soft:hover {
+      background: rgba(239, 68, 68, 0.3);
+      color: #ffffff;
+    }
+
+    /* =========================================================================
+       RESULT SPOTLIGHT GLASS CARD
+       ========================================================================= */
+    .spotlight-card {
+      padding: 26px;
+      position: relative;
+      overflow: hidden;
+      border-color: rgba(var(--accent-rgb), 0.38);
+    }
+
+    .spotlight-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent-primary), var(--accent-secondary), transparent);
+      opacity: 0.9;
+    }
+
+    .spotlight-empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .spotlight-empty h3 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .spotlight-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .roll-readout {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .d20-badge {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.34), rgba(10, 12, 22, 0.85));
+      border: 1.5px solid rgba(var(--accent-rgb), 0.78);
+      box-shadow: 0 0 28px rgba(var(--accent-rgb), 0.32);
+      flex-shrink: 0;
+    }
+
+    .d20-badge.rolling {
+      animation: dicePulse 0.34s ease;
+    }
+
+    @keyframes dicePulse {
+      0% { transform: scale(0.86) rotate(-8deg); }
+      50% { transform: scale(1.1) rotate(6deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .d20-num {
+      font-family: var(--font-display);
+      font-size: 1.9rem;
+      font-weight: 800;
+      line-height: 1;
+      color: #ffffff;
+    }
+
+    .d20-sub {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .injury-heading-wrap h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.3rem, 2.5vw, 1.75rem);
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+      margin-top: 6px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+    }
+
+    .sev-Catastrophic { background: rgba(239, 68, 68, 0.24); border-color: rgba(239, 68, 68, 0.7); color: #fecaca; }
+    .sev-Grievous     { background: rgba(249, 115, 22, 0.24); border-color: rgba(249, 115, 22, 0.7); color: #fed7aa; }
+    .sev-Severe       { background: rgba(234, 179, 8, 0.22); border-color: rgba(234, 179, 8, 0.68); color: #fef08a; }
+    .sev-Serious      { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.65); color: #bae6fd; }
+    .sev-Moderate     { background: rgba(52, 211, 153, 0.2); border-color: rgba(52, 211, 153, 0.65); color: #a7f3d0; }
+    .sev-Minor        { background: rgba(167, 139, 250, 0.22); border-color: rgba(167, 139, 250, 0.65); color: #ddd6fe; }
+
+    .dmg-pill {
+      background: rgba(var(--pill-rgb), 0.22);
+      border-color: rgba(var(--pill-rgb), 0.65);
+      color: #ffffff;
+    }
+
+    .exhaustion-pill {
+      background: rgba(220, 38, 38, 0.28);
+      border-color: rgba(248, 113, 113, 0.8);
+      color: #fee2e2;
+    }
+
+    .rec-safe_haven    { background: rgba(14, 165, 233, 0.2); border-color: rgba(56, 189, 248, 0.6); color: #bae6fd; }
+    .rec-wilderness_ok { background: rgba(16, 185, 129, 0.2); border-color: rgba(52, 211, 153, 0.6); color: #a7f3d0; }
+    .rec-repair        { background: rgba(234, 179, 8, 0.2); border-color: rgba(250, 204, 21, 0.6); color: #fef08a; }
+    .rec-magic_only    { background: rgba(168, 85, 247, 0.22); border-color: rgba(192, 132, 252, 0.65); color: #f3e8ff; }
+
+    .spotlight-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .spotlight-box {
+      padding: 16px 18px;
+    }
+
+    .spotlight-box h4 {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mechanical-text {
+      font-size: 0.96rem;
+      color: #f8fafc;
+      line-height: 1.6;
+    }
+
+    .recovery-text {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin-top: 8px;
+    }
+
+    .spotlight-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Inline Assign Drawer inside Spotlight */
+    .assign-drawer {
+      margin-top: 14px;
+      padding: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeSlideIn 0.2s ease;
+    }
+
+    .assign-drawer.open {
+      display: flex;
+    }
+
+    .char-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .char-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-secondary);
+      transition: all 0.18s ease;
+    }
+
+    .char-chip:hover, .char-chip.active {
+      background: rgba(var(--accent-rgb), 0.3);
+      border-color: rgba(var(--accent-rgb), 0.78);
+      color: #ffffff;
+    }
+
+    .assign-row {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    /* =========================================================================
+       ACTIVE TRACKER TAB
+       ========================================================================= */
+    .tracker-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+    }
+
+    .rest-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 18px;
+    }
+
+    .filter-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-secondary);
+      min-height: 36px;
+      transition: all 0.2s ease;
+    }
+
+    .filter-pill:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    .filter-pill.active {
+      background: rgba(var(--accent-rgb), 0.32);
+      border-color: rgba(var(--accent-rgb), 0.78);
+      color: #ffffff;
+    }
+
+    .character-group {
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .character-group-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .character-group-header h3 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .injury-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .tracker-item {
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .tracker-item.recovered {
+      border-color: rgba(52, 211, 153, 0.65);
+      background: rgba(16, 185, 129, 0.11);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.16);
+    }
+
+    .tracker-item-main {
+      flex: 1 1 320px;
+    }
+
+    .tracker-item-title {
+      font-family: var(--font-display);
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 7px 0 6px;
+    }
+
+    .tracker-item-effect {
+      font-size: 0.89rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .tracker-item-recovery {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .injury-note-input {
+      padding: 7px 11px;
+      min-height: 36px;
+      font-size: 0.82rem;
+      max-width: 480px;
+    }
+
+    .tracker-item-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      min-width: 215px;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      max-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: flex-end;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.3s ease;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .timer-pill.recovered-pill {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: rgba(52, 211, 153, 0.85);
+      color: #a7f3d0;
+    }
+
+    .mini-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .mini-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      min-height: 34px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+      transition: all 0.18s ease;
+    }
+
+    .mini-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .mini-btn.cure-btn {
+      background: rgba(52, 211, 153, 0.18);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #a7f3d0;
+    }
+
+    .mini-btn.cure-btn:hover {
+      background: rgba(52, 211, 153, 0.34);
+      color: #ffffff;
+    }
+
+    /* =========================================================================
+       TABLES & EDITOR TAB
+       ========================================================================= */
+    .editor-toolbar {
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .editor-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .data-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .editor-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .table-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .entry-card {
+      padding: 18px 20px;
+    }
+
+    .entry-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .entry-range {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .entry-name {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .entry-body p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+    }
+
+    .inline-edit-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .inline-edit-form .full-span {
+      grid-column: 1 / -1;
+    }
+
+    .inline-edit-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    /* =========================================================================
+       MODAL & TOAST NOTIFICATIONS (Zero native alert/confirm)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(3, 5, 10, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+      background: rgba(16, 20, 34, 0.94);
+    }
+
+    .modal-box h3 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      margin-bottom: 10px;
+      color: #ffffff;
+    }
+
+    .modal-box p {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: calc(100vw - 44px);
+    }
+
+    .toast {
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: rgba(14, 18, 30, 0.94);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(var(--accent-rgb), 0.65);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      color: #ffffff;
+      font-size: 0.87rem;
+      font-weight: 600;
+      animation: toastIn 0.24s ease;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* =========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    @media (max-width: 900px) {
+      .spotlight-grid {
+        grid-template-columns: 1fr;
+      }
+      .assign-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-container {
+        padding: 12px 12px 24px;
+      }
+      .app-header {
+        padding: 14px 16px;
+      }
+      .control-card, .spotlight-card, .tracker-toolbar, .character-group {
+        padding: 16px;
+      }
+      .damage-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .manual-lookup-box {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .inline-edit-form {
+        grid-template-columns: 1fr;
+      }
+      .tracker-item-controls, .progress-wrap {
+        align-items: flex-start;
+        width: 100%;
+        max-width: none;
+      }
+      .mini-btn-row {
+        justify-content: flex-start;
+      }
+      .nav-tabs {
+        width: 100%;
+      }
+      .nav-tab {
+        flex: 1;
+        justify-content: center;
+        padding: 9px 10px;
+        font-size: 0.82rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Animated Glow Layer -->
+  <div class="ambient-stage" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div class="app-container">
+    <!-- Top Header & Navigation -->
+    <header class="glass-panel app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-emblem" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+              <path d="M9.5 11.5L12 14l4-4"/>
+            </svg>
+          </div>
+          <h1>Lingering Injuries</h1>
+        </div>
+
+        <nav class="nav-tabs" role="tablist" aria-label="Main views">
+          <button class="nav-tab active" data-tab="quick-roll" role="tab" aria-selected="true">
+            Quick Roll
+          </button>
+          <button class="nav-tab" data-tab="active-tracker" role="tab" aria-selected="false">
+            Active Tracker <span class="tab-badge" id="trackerCountBadge">0</span>
+          </button>
+          <button class="nav-tab" data-tab="tables-editor" role="tab" aria-selected="false">
+            All Tables / Editor
+          </button>
+        </nav>
+      </div>
+
+      <!-- Compact Expandable Safe Haven Rest Rule Strip -->
+      <details class="rule-strip">
+        <summary>
+          <span class="rule-pill-title">
+            <span class="rule-dot"></span>
+            Safe Haven Rest Rule: Wilderness Long Rests do not clear Exhaustion or advance injury healing
+          </span>
+          <span class="rule-chevron">▼</span>
+        </summary>
+        <div class="rule-body">
+          <strong>Safe Haven Rule:</strong> Wilderness Long Rests do NOT reduce Exhaustion or advance Lingering Injury recovery. Exhaustion and injury healing require a <strong>Safe Haven Rest</strong> (a Long Rest in a secure, fortified location with proper shelter and bedding—such as within city walls, a Bastion, or a secured inn—free from risk of attack).
+        </div>
+      </details>
+    </header>
+
+    <!-- =======================================================================
+         TAB 1: QUICK ROLL
+         ======================================================================= -->
+    <main id="tab-quick-roll" class="tab-view active">
+      <div class="quick-roll-layout">
+        <section class="glass-panel control-card">
+          <div class="section-label">
+            <span>Select Triggering Damage Type</span>
+            <span id="selectedDamageLabel" style="color: var(--text-primary);">Slashing</span>
+          </div>
+
+          <div class="damage-grid" id="damageGrid"></div>
+
+          <!-- Primary Roll + Clean Manual d20 Lookup (No Spinner Arrows) -->
+          <div class="roll-action-bar">
+            <button type="button" id="rollInjuryBtn" class="btn-roll-primary">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/>
+                <line x1="12" y1="22" x2="12" y2="12"/>
+                <line x1="21" y1="7" x2="12" y2="12"/>
+                <line x1="3" y1="7" x2="12" y2="12"/>
+              </svg>
+              Roll 1d20
+            </button>
+
+            <div class="manual-lookup-box">
+              <label class="manual-lookup-label" for="manualRollInput">Manual d20</label>
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="2"
+                autocomplete="off"
+                id="manualRollInput"
+                class="glass-input manual-d20-input"
+                placeholder="1–20"
+                aria-label="Manual d20 roll between 1 and 20"
+              />
+              <button type="button" id="manualLookupBtn" class="btn-secondary">
+                Lookup
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Result Spotlight Glass Card -->
+        <section class="glass-panel spotlight-card" id="spotlightCard" aria-live="polite">
+          <div class="spotlight-empty" id="spotlightEmpty">
+            <h3>Ready for Table Resolution</h3>
+            <p>When a character drops to 0 HP, choose the triggering damage type above and click <strong>Roll 1d20</strong> or enter a manual d20 roll.</p>
+          </div>
+          <div id="spotlightContent" style="display: none;"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- =======================================================================
+         TAB 2: ACTIVE PARTY TRACKER
+         ======================================================================= -->
+    <section id="tab-active-tracker" class="tab-view">
+      <div class="glass-panel tracker-toolbar">
+        <div>
+          <h2 style="font-family: var(--font-display); font-size: 1.25rem; color: #fff;">Active Party Tracker</h2>
+          <p style="font-size: 0.83rem; color: var(--text-muted);">Wilderness rests only clear Minor wounds; Safe Haven Rests advance recovery &amp; reduce Exhaustion.</p>
+        </div>
+        <div class="rest-controls">
+          <button type="button" id="wildernessRestBtn" class="btn-wilderness">
+            Wilderness Long Rest
+          </button>
+          <button type="button" id="safeHavenRestBtn" class="btn-safe-haven">
+            +1 Safe Haven Rest
+          </button>
+          <button type="button" id="recoverySuiteBtn" class="btn-secondary">
+            +2 Recovery Suite / Sanctuary Care
+          </button>
+        </div>
+      </div>
+
+      <div class="filter-pills" id="trackerFilterPills"></div>
+      <div id="trackerContainer"></div>
+    </section>
+
+    <!-- =======================================================================
+         TAB 3: ALL TABLES / EDITOR
+         ======================================================================= -->
+    <section id="tab-tables-editor" class="tab-view">
+      <div class="glass-panel editor-toolbar">
+        <div class="editor-top-row">
+          <div>
+            <h2 style="font-family: var(--font-display); font-size: 1.25rem; color: #fff;">All Tables &amp; Editor</h2>
+            <p style="font-size: 0.83rem; color: var(--text-muted);">Browse or edit all 78 entries across 13 damage types. Changes persist automatically in this browser.</p>
+          </div>
+          <div class="data-actions">
+            <button type="button" id="exportJsonBtn" class="btn-secondary">Export JSON</button>
+            <button type="button" id="importJsonBtn" class="btn-secondary">Import JSON</button>
+            <input type="file" id="importJsonFile" accept=".json,application/json" style="display:none;" />
+            <button type="button" id="resetTablesBtn" class="btn-danger-soft">Reset to Defaults</button>
+          </div>
+        </div>
+
+        <div class="editor-pills" id="editorDamagePills"></div>
+      </div>
+
+      <div class="table-cards" id="editorEntriesContainer"></div>
+    </section>
+  </div>
+
+  <!-- Confirmation Modal (Replaces native confirm()) -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="glass-panel modal-box">
+      <h3 id="modalTitle">Confirm Action</h3>
+      <p id="modalMessage">Are you sure?</p>
+      <div class="modal-actions">
+        <button type="button" id="modalCancelBtn" class="btn-secondary">Cancel</button>
+        <button type="button" id="modalConfirmBtn" class="btn-danger-soft">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       1. CONSTANTS & DAMAGE TYPE METADATA
+       ========================================================================= */
+    const DEFAULT_PARTY_CHIPS = ['Hacos', 'Varrick', 'Cassius', 'Tanya', 'Sevrak'];
+
+    const RECOVERY_META = {
+      safe_haven:    { label: 'Requires Safe Haven Rest', css: 'rec-safe_haven' },
+      wilderness_ok: { label: 'Wilderness Rest OK',       css: 'rec-wilderness_ok' },
+      repair:        { label: 'Needs Repair',             css: 'rec-repair' },
+      magic_only:    { label: 'Magic / Surgery',          css: 'rec-magic_only' }
+    };
+
+    const DAMAGE_TYPES = [
+      {
+        id: 'acid', name: 'Acid', primary: '#10b981', secondary: '#84cc16',
+        rgb: '16, 185, 129', rgb2: '132, 204, 22',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 5 0"/></svg>'
+      },
+      {
+        id: 'bludgeoning', name: 'Bludgeoning', primary: '#d97706', secondary: '#64748b',
+        rgb: '217, 119, 6', rgb2: '100, 116, 139',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12l-8.5 8.5a2.12 2.12 0 1 1-3-3L12 9"/><path d="M17.64 15L22 10.64 13.36 2 9 6.36l8.64 8.64z"/></svg>'
+      },
+      {
+        id: 'cold', name: 'Cold', primary: '#06b6d4', secondary: '#38bdf8',
+        rgb: '6, 182, 212', rgb2: '56, 189, 248',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/></svg>'
+      },
+      {
+        id: 'fire', name: 'Fire', primary: '#f97316', secondary: '#dc2626',
+        rgb: '249, 115, 22', rgb2: '220, 38, 38',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 4 4 6 4 10a4 4 0 1 1-8 0c0-2 1-4 2-5.5C9.5 9 11 9.5 11 9.5S10 5 12 2z"/></svg>'
+      },
+      {
+        id: 'force', name: 'Force', primary: '#6366f1', secondary: '#4338ca',
+        rgb: '99, 102, 241', rgb2: '67, 56, 202',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="8"/><line x1="12" y1="16" x2="12" y2="21"/></svg>'
+      },
+      {
+        id: 'lightning', name: 'Lightning', primary: '#3b82f6', secondary: '#8b5cf6',
+        rgb: '59, 130, 246', rgb2: '139, 92, 246',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
+      },
+      {
+        id: 'necrotic', name: 'Necrotic', primary: '#9333ea', secondary: '#10b981',
+        rgb: '147, 51, 234', rgb2: '16, 185, 129',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.3 4.7 3 6v3h8v-3c1.7-1.3 3-3.5 3-6a7 7 0 0 0-7-7z"/><line x1="9" y1="22" x2="15" y2="22"/></svg>'
+      },
+      {
+        id: 'piercing', name: 'Piercing', primary: '#f43f5e', secondary: '#cbd5e1',
+        rgb: '244, 63, 94', rgb2: '203, 213, 225',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1L21 3"/></svg>'
+      },
+      {
+        id: 'poison', name: 'Poison', primary: '#22c55e', secondary: '#a3e635',
+        rgb: '34, 197, 94', rgb2: '163, 230, 53',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="6"/><path d="M9 16v3a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-3"/><circle cx="10" cy="10" r="1"/><circle cx="14" cy="10" r="1"/></svg>'
+      },
+      {
+        id: 'psychic', name: 'Psychic', primary: '#ec4899', secondary: '#a855f7',
+        rgb: '236, 72, 153', rgb2: '168, 85, 247',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>'
+      },
+      {
+        id: 'radiant', name: 'Radiant', primary: '#eab308', secondary: '#fef08a',
+        rgb: '234, 179, 8', rgb2: '254, 240, 138',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>'
+      },
+      {
+        id: 'slashing', name: 'Slashing', primary: '#e11d48', secondary: '#94a3b8',
+        rgb: '225, 29, 72', rgb2: '148, 163, 184',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>'
+      },
+      {
+        id: 'thunder', name: 'Thunder', primary: '#0d9488', secondary: '#0284c7',
+        rgb: '13, 148, 136', rgb2: '2, 132, 199',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 0 1 20 0"/><path d="M5 12a7 7 0 0 1 14 0"/><path d="M8 12a4 4 0 0 1 8 0"/><circle cx="12" cy="14" r="1.5"/></svg>'
+      }
+    ];
+
+    /* =========================================================================
+       2. SAFE HAVEN CALIBRATED 78-ENTRY DATABASE (13 DAMAGE TYPES × 6 BANDS)
+       Bands: 1 Catastrophic | 2-4 Grievous | 5-8 Severe | 9-13 Serious
+              14-17 Moderate (0 Exhaustion) | 18-20 Minor (0 Exhaustion, Wilderness OK)
+       ========================================================================= */
+    function buildDefaultTables() {
+      return {
+        acid: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 2,
+            name: 'Dissolved Tendons',
+            effect: 'Corrosive burns eat deep into your dominant limb: you have Disadvantage on Strength-based D20 Tests, your carrying capacity is halved, and you gain 2 Exhaustion levels.',
+            recovery: 'Requires Regenerate or Greater Restoration with sanctuary surgery. Exhaustion clears only via Safe Haven Rests.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 6, exhaustion: 1,
+            name: 'Caustic Facial Scarring',
+            effect: 'You have Disadvantage on Charisma (Persuasion) checks and visual Wisdom (Perception) checks as raw acid burns weep, and you gain 1 Exhaustion level.',
+            recovery: '6 Safe Haven Rests or Greater Restoration (cosmetic scars remain unless magically removed).'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Corroded Armor or Etched Weapon',
+            effect: 'Your worn armor suffers a -2 penalty to AC, OR your primary weapon loses its edge (-2 to damage rolls, minimum 1) from deep acid pitting.',
+            recovery: 'Needs Repair: 2 hours with Smith’s Tools (DC 14) in a workshop, Mending + forge tempering, or replacement.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Weeping Chemical Burns',
+            effect: 'Armor and packs chafe open sores, reducing your Speed by 5 feet and imposing 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Medicine check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Stinging Fume Irritation',
+            effect: 'Watery, irritated eyes give you Disadvantage on Intelligence (Investigation) and visual Wisdom (Perception) checks.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine check with clean water.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Acid-Speckled Forearm',
+            effect: 'Painful stinging speckles distract you, imposing a -1 penalty to your next D20 Test before you rest; leaves glossy pale freckles.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ],
+
+        bludgeoning: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 2,
+            name: 'Shattered Kneecap',
+            effect: 'Your Speed is reduced by 15 feet (minimum 5 feet), you fall Prone whenever you fail a Strength or Dexterity saving throw, and you gain 2 Exhaustion levels.',
+            recovery: 'Requires Regenerate, sanctuary surgery + 10 Safe Haven Rests, or a fitted mechanical brace.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 7, exhaustion: 2,
+            name: 'Severe Concussion',
+            effect: 'You have Disadvantage on Intelligence, Wisdom, and Charisma checks, Disadvantage on Concentration saves, cannot take Reactions on round 1 of combat, and gain 2 Exhaustion levels.',
+            recovery: '7 Safe Haven Rests or Greater Restoration.'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Buckled Shield or Cracked Haft',
+            effect: 'Your equipped shield loses 1 AC bonus (minimum +1) OR your held weapon/focus suffers a -1 penalty to attack rolls until straightened and braced.',
+            recovery: 'Needs Repair: Mending, 1 hour with Smith’s or Carpenter’s Tools (DC 13), or replacement.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Cracked Ribs',
+            effect: 'While Bloodied, you have Disadvantage on Strength (Athletics) and Dexterity (Acrobatics) checks, and you gain 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Medicine check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Dislocated Knuckles',
+            effect: 'Swollen fingers impose Disadvantage on Dexterity (Sleight of Hand) checks and Artisan’s or Thieves’ Tools checks.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine check to splint.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Rung Bell',
+            effect: 'A sharp ringing headache lingers, leaving a chipped tooth or bruised jaw with no lasting mechanical penalty once you catch your breath.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ],
+
+        cold: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 2,
+            name: 'Blackened Frostbite Extremities',
+            effect: 'Your Speed decreases by 10 feet, you have Disadvantage on weapon attack rolls and Sleight of Hand checks with the affected hand, and you gain 2 Exhaustion levels.',
+            recovery: 'Requires Regenerate or sanctuary amputation and prosthetic fitting.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 6, exhaustion: 2,
+            name: 'Deep Core Hypothermia',
+            effect: 'You have Disadvantage on Initiative rolls, taking Cold damage reduces your Speed by 10 feet until your next turn, and you gain 2 Exhaustion levels.',
+            recovery: '6 Safe Haven Rests in warmth or Greater Restoration.'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Cryo-Brittle Gear',
+            effect: 'Your primary weapon or armor turns glass-brittle: -1 to attack rolls or -1 AC, and rolling a natural 1 on an attack cracks the weapon completely until reforged.',
+            recovery: 'Needs Repair: Mending + forge tempering (1 hour, Smith’s Tools DC 13), or replacement.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Frozen Joint Stiffness',
+            effect: 'You cannot take Opportunity Attacks, have Disadvantage on Dexterity (Acrobatics) checks, and gain 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Medicine check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Chattering Shivers',
+            effect: 'Uncontrollable tremors impose Disadvantage on Dexterity (Stealth) checks and Concentration saves in cool or damp areas.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine/Survival check by a hearth.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Rime-Kissed Lock',
+            effect: 'A brief chill stiffens your fingers until warmed; leaves a permanent silver-white streak in your hair or frost-etched veins.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ],
+
+        fire: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 2,
+            name: 'Charred Nerves & Fused Flesh',
+            effect: 'Your Hit Point maximum is reduced by 10% (minimum 5), you have Disadvantage on Dexterity saving throws, and you gain 2 Exhaustion levels.',
+            recovery: 'Requires Regenerate or Greater Restoration paired with sanctuary alchemical grafting.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 6, exhaustion: 1,
+            name: 'Scorched Airways',
+            effect: 'Your voice is a raw rasp (Disadvantage on Charisma (Persuasion) checks), you regain half HP from Short Rest Hit Point Dice, and you gain 1 Exhaustion level.',
+            recovery: '6 Safe Haven Rests or Greater Restoration.'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Warped Plate & Singed Pack',
+            effect: '1d4 nonmagical rations/parchments/ropes burn away, OR your metal armor warps from intense heat, imposing -1 AC until hammered true.',
+            recovery: 'Needs Repair: 1 hour with Smith’s or Tinker’s Tools (DC 13), Mending for minor singes, or replacement.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Blistered Palms',
+            effect: 'You have Disadvantage on saves to avoid being disarmed, take a -2 penalty to melee weapon damage rolls, and gain 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Medicine check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Heat-Seared Skin',
+            effect: 'Raw burns impose a -2 penalty to Constitution saving throws against Fire damage and extreme heat.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine check with cooling salve.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Cinder Brand',
+            effect: 'Singed hair and coughing smoke linger briefly; leaves an ember-patterned scar across your wrist or collarbone.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ],
+
+        force: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 2,
+            name: 'Spatial Tissue Fracture',
+            effect: 'Whenever you teleport, move through magical terrain, or take Force damage, you take an extra 1d8 Force damage, lose 10 ft Speed until your next turn, and start with 2 Exhaustion levels.',
+            recovery: 'Requires Regenerate or Greater Restoration to stabilize your physical form.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 5, exhaustion: 1,
+            name: 'Crushed Equilibrium',
+            effect: 'You have Disadvantage on Strength saves against being pushed or knocked Prone, taking damage pushes you 5 feet away, and you gain 1 Exhaustion level.',
+            recovery: '5 Safe Haven Rests or Greater Restoration.'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Buckled Harness & Fractured Focus',
+            effect: 'Your armor buckles inward (-1 AC) OR your spellcasting focus/component pouch cracks (casting spells with Material components requires a DC 12 Arcana check).',
+            recovery: 'Needs Repair: Mending, 1 hour with Smith’s or Tinker’s Tools (DC 13), or replacement.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Arcane Feedback Ache',
+            effect: 'Whenever you cast a leveled spell or activate a magic item, you take a -2 penalty to your next Concentration save, and you gain 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Arcana/Medicine check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Kinetic Bruising',
+            effect: 'Deep colorless soreness halves your jumping distances and reduces your Speed by 5 feet.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine check.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Gravity Snap',
+            effect: 'The shockwave knocks the wind out of you briefly; leaves a faint geometric ring-scar where the blast hit.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ],
+
+        lightning: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 2,
+            name: 'Fried Motor Pathways',
+            effect: 'Whenever you roll a 1–3 on an attack roll or Dexterity check, your muscles lock and you lose your Bonus Action and Reaction until your next turn. You gain 2 Exhaustion levels.',
+            recovery: 'Requires Regenerate or Greater Restoration.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 6, exhaustion: 1,
+            name: 'Cardiac Arrhythmia',
+            effect: 'You cannot take the Dash action on consecutive turns, regain only half HP from Short Rest Hit Point Dice, and gain 1 Exhaustion level.',
+            recovery: '6 Safe Haven Rests or Greater Restoration.'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Shorted Focus or Magnetized Steel',
+            effect: 'Your spellcasting focus or hextech gear shorts out (-1 to spell attack rolls), OR your metal armor/weapon magnetizes (-1 AC or -1 to hit vs. metal-clad foes).',
+            recovery: 'Needs Repair: Mending, 1 hour with Tinker’s Tools / Arcana (DC 13), or replacement.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Voltaic Tremor',
+            effect: 'Residual static jerks your hands, imposing Disadvantage on ranged attack rolls and Sleight of Hand checks, plus 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Medicine check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Frayed Reflexes',
+            effect: 'Stiff, electrically shocked muscles impose a -3 penalty to your Initiative rolls.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine check.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Lichtenberg Trace',
+            effect: 'Static hair and a metallic taste fade quickly; leaves striking, fern-like pale lightning scars down your arm.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ],
+
+        necrotic: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 2,
+            name: 'Withered Soul-Blight',
+            effect: 'Your Hit Point maximum is reduced by 20%, healing spells restore only half as many Hit Points to you, and you gain 2 Exhaustion levels.',
+            recovery: 'Requires Regenerate, Greater Restoration (6th+ level), or a sacred sanctuary cleansing rite.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 7, exhaustion: 2,
+            name: 'Grave-Touched Limb',
+            effect: 'One limb turns gaunt and cold: you have Disadvantage on Strength checks and saves, Undead sense you within 60 feet, and you gain 2 Exhaustion levels.',
+            recovery: '7 Safe Haven Rests or Greater Restoration.'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Rotted Leather & Tainted Focus',
+            effect: 'Nonmagical leather bindings or boots rot away (-5 ft Speed OR -1 AC), or your holy/arcane focus dulls (-1 to spell attacks/DC until reconsecrated).',
+            recovery: 'Needs Repair: Mending + blessing, 1 hour with Leatherworker’s/Woodcarver’s Tools, or replacement.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Festering Shadow Wound',
+            effect: 'Whenever you spend Hit Point Dice on a Short Rest, roll each die twice and take the lower result. You gain 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Medicine/Religion check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Mortuary Pallor',
+            effect: 'You have Disadvantage on Death Saving Throws until your life force stabilizes.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine/Religion check.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Brush of the Shroud',
+            effect: 'A fleeting whisper from beyond the veil leaves an ashen, cold-to-the-touch scar on your skin.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ],
+
+        piercing: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 1,
+            name: 'Ruined Eye',
+            effect: 'You have Disadvantage on visual Wisdom (Perception) checks and ranged attack rolls (losing both eyes inflicts Blinded), and you gain 1 Exhaustion level.',
+            recovery: 'Requires Regenerate or specialized magical sanctuary surgery.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 6, exhaustion: 1,
+            name: 'Punctured Lung',
+            effect: 'Whenever you Dash or cast a Verbal spell, succeed on a DC 13 Constitution save or be unable to speak with Speed 0 until your next turn. You gain 1 Exhaustion level.',
+            recovery: '6 Safe Haven Rests or Greater Restoration.'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Pierced Quiver, Satchel, or Plate',
+            effect: 'Half your carried ammunition or 1d2 nonmagical vials are ruined. Otherwise, your armor gains a puncture (-1 AC against Piercing attacks).',
+            recovery: 'Needs Repair: Mending, 1 hour with Smith’s or Leatherworker’s Tools, or replacing ruined stock.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Impaled Shoulder Joint',
+            effect: 'You have Disadvantage on Strength (Athletics) checks, take 1d4 recoil when using Extra Attack/Two-Weapon Fighting while Bloodied, and gain 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Medicine check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Lodged Barb or Splinter',
+            effect: 'Your Speed decreases by 5 feet and you have Disadvantage on Dexterity (Stealth) checks due to a stiff limp.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine extraction check.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Through-and-Through Graze',
+            effect: 'Clean puncture misses bone and artery; leaves twin puckered entry-and-exit scars with no lasting penalty.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ],
+
+        poison: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 2,
+            name: 'Organ Necrosis',
+            effect: 'Your Constitution score is effectively reduced by 2 (minimum 6), lowering your HP maximum and Constitution saves, and you gain 2 Exhaustion levels.',
+            recovery: 'Requires Greater Restoration + Regenerate, or a legendary bespoke sanctuary antitoxin.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 6, exhaustion: 2,
+            name: 'Lingering Neurotoxin',
+            effect: 'At the start of combat or when rolling 1–5 on a Constitution save, you have the Poisoned condition until the end of your next turn. You gain 2 Exhaustion levels.',
+            recovery: '6 Safe Haven Rests or Greater Restoration.'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Contaminated Rations & Hilt',
+            effect: 'Your nonmagical food, water, and 1 unsealed pouch are tainted (consuming inflicts Poisoned for 1 hour), OR venom coats your weapon hilt (1d4 Poison on grip until scrubbed).',
+            recovery: 'Needs Repair/Cleansing: Purify Food and Drink, 1 hour with Herbalism/Alchemist’s Supplies, or replacement.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Bile & Fevered Nausea',
+            effect: 'You have Disadvantage on Constitution saves against Poison or disease, cannot benefit from nonmagical tonics, and gain 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Medicine/Herbalism check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Dilated Vision & Vertigo',
+            effect: 'Residual toxin blurs your focus, imposing Disadvantage on Wisdom (Insight) and Wisdom (Survival) checks.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine/Herbalism check.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Venom Flush',
+            effect: 'Cold sweats pass as your blood fights off the toxin; leaves faint dark-veined discoloration near the wound.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ],
+
+        psychic: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 2,
+            name: 'Fractured Psyche',
+            effect: 'You have Disadvantage on Intelligence, Wisdom, and Charisma saves, rolling a natural 1 on a D20 Test inflicts Frightened until your next turn, and you gain 2 Exhaustion levels.',
+            recovery: 'Requires Greater Restoration (cast twice over 2 days), Heal, or Wish.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 6, exhaustion: 1,
+            name: 'Haunted Paranoia',
+            effect: 'You cannot benefit from an ally’s Help action unless they spend a Bonus Action reassuring you, have Disadvantage on Insight and Persuasion, and gain 1 Exhaustion level.',
+            recovery: '6 Safe Haven Rests or Greater Restoration (Calm Emotions suppresses for 1 hour).'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Mental Block on Gear or Tome',
+            effect: 'Psychic static clouds your muscle memory: you lose Weapon Mastery properties on your primary weapon OR cannot read/prepare 1 random spell from your focus/book.',
+            recovery: 'Needs Recalibration: 1 hour of focused drill/study during a Safe Haven Rest, Lesser Restoration, or Calm Emotions.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Splintered Focus',
+            effect: 'You have Disadvantage on Concentration saves and Intelligence checks, and you gain 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Medicine/Insight check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Sensory Static & Nosebleed',
+            effect: 'Brief migraines impose a -2 penalty to Wisdom (Perception) checks and Initiative rolls.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine/Insight check.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Mind-Scour Echo',
+            effect: 'A brief blank spot in your memory of the blow fades quickly; leaves a vivid recurring dream or thousand-yard stare.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ],
+
+        radiant: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 1,
+            name: 'Sun-Burned Retinas',
+            effect: 'You lose Darkvision, cannot see beyond 30 feet in Bright Light, have Disadvantage on visual Perception checks, and gain 1 Exhaustion level.',
+            recovery: 'Requires Regenerate or Greater Restoration.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 5, exhaustion: 1,
+            name: 'Seared Celestial Brand',
+            effect: 'You shed Dim Light in a 5-foot radius (Disadvantage on Stealth in darkness), Fiends/Celestials sense you within 30 feet, and you gain 1 Exhaustion level.',
+            recovery: '5 Safe Haven Rests or Greater Restoration.'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Bleached Cloak & Overloaded Focus',
+            effect: 'Your cloak/gear is bleached stark white (Disadvantage on Stealth checks), OR your weapon/focus is overcharged (-1 to attack rolls until cooled and recalibrated).',
+            recovery: 'Needs Repair: Mending, 1 hour with Weaver’s or Smith’s Tools (DC 13), or replacement.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Photophobia & Solar Migraine',
+            effect: 'In direct sunlight or Bright Light, you have Disadvantage on attack rolls and visual Perception checks, and you gain 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Medicine check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Dazzling Afterimages',
+            effect: 'Bright spots drift across your sight, imposing a -2 penalty to ranged attack rolls and Concentration saves.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine check.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Starlight Singe',
+            effect: 'Squinting glare fades quickly; leaves faint luminous gold filigree lines tracing your collarbone.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ],
+
+        slashing: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 2,
+            name: 'Severed Hand or Forearm',
+            effect: 'You can hold only a single object at a time, cannot use two-handed weapons, have Disadvantage on D20 Tests requiring two hands, and gain 2 Exhaustion levels.',
+            recovery: 'Requires Regenerate or replacement with a magical prosthetic limb.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 6, exhaustion: 1,
+            name: 'Severed Hamstring',
+            effect: 'Your Speed is halved, climbing/jumping costs double movement, you have Disadvantage on Dexterity (Acrobatics) checks, and you gain 1 Exhaustion level.',
+            recovery: '6 Safe Haven Rests or Greater Restoration.'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Sundered Harness & Armor Straps',
+            effect: 'Your equipped armor or shield suffers a -1 penalty to AC (or if unarmored, your pack splits open, spilling 1d4 loose items in your space).',
+            recovery: 'Needs Repair: Mending, 1 hour with Smith’s or Leatherworker’s Tools (DC 13), or replacement.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Gaping Hemorrhage',
+            effect: 'While Bloodied in combat, you take 1d4 bleed damage at the start of your turn until bound (Action, DC 12 Medicine) or magically healed. You gain 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Medicine check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Sliced Brow',
+            effect: 'Weeping blood runs into your eyes, imposing Disadvantage on visual Wisdom (Perception) checks during combat.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine check to stitch.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Razor Brush',
+            effect: 'A hair’s breadth from lethal—leaves a crisp silver scar line across your cheek or shoulder with no lasting penalty.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ],
+
+        thunder: [
+          {
+            range: '1', min: 1, max: 1, severity: 'Catastrophic', recoveryType: 'magic_only', days: 0, exhaustion: 1,
+            name: 'Ruptured Eardrums',
+            effect: 'You have the Deafened condition, automatically fail hearing-based Perception checks, have Disadvantage on Initiative rolls, and gain 1 Exhaustion level.',
+            recovery: 'Requires Regenerate or Greater Restoration.'
+          },
+          {
+            range: '2-4', min: 2, max: 4, severity: 'Grievous', recoveryType: 'safe_haven', days: 5, exhaustion: 1,
+            name: 'Inner-Ear Vertigo',
+            effect: 'Moving more than half your Speed on a turn requires a DC 13 Constitution save or you fall Prone. You have Disadvantage on Acrobatics and gain 1 Exhaustion level.',
+            recovery: '5 Safe Haven Rests or Greater Restoration.'
+          },
+          {
+            range: '5-8', min: 5, max: 8, severity: 'Severe', recoveryType: 'repair', days: 0, exhaustion: 0,
+            name: 'Shattered Vials & Cracked Lenses',
+            effect: '1d3 glass items (potions, goggles, crystal foci) shatter in your pack. If you carry none, your armor/shield rivets loosen (-1 AC).',
+            recovery: 'Needs Repair: Mending or Tinker’s/Glassblower’s Tools for non-consumables; spilled potions must be replaced.'
+          },
+          {
+            range: '9-13', min: 9, max: 13, severity: 'Serious', recoveryType: 'safe_haven', days: 2, exhaustion: 1,
+            name: 'Persistent Tinnitus',
+            effect: 'A relentless high-pitched shriek imposes Disadvantage on hearing-based Perception and Concentration saves, plus 1 Exhaustion level.',
+            recovery: '2 Safe Haven Rests, Lesser Restoration, or a DC 15 Medicine check + 1 Safe Haven Rest.'
+          },
+          {
+            range: '14-17', min: 14, max: 17, severity: 'Moderate', recoveryType: 'safe_haven', days: 1, exhaustion: 0,
+            name: 'Rattled Chest',
+            effect: 'Your Speed decreases by 5 feet and you have Disadvantage on Strength (Athletics) checks to shove or resist being pushed.',
+            recovery: '1 Safe Haven Rest, magical healing of 15+ HP, or a DC 12 Medicine check.'
+          },
+          {
+            range: '18-20', min: 18, max: 20, severity: 'Minor', recoveryType: 'wilderness_ok', days: 0, exhaustion: 0,
+            name: 'Shockwave Ring',
+            effect: 'Brief muffled hearing clears quickly; leaves burst crimson capillaries around your eyes for a few days.',
+            recovery: 'Clears after a Short Rest, any magical healing, or a Wilderness Long Rest.'
+          }
+        ]
+      };
+    }
+
+    /* =========================================================================
+       3. STATE & LOCALSTORAGE PERSISTENCE
+       ========================================================================= */
+    const STORAGE_KEYS = {
+      tables: 'li_2024_safehaven_tables_v2',
+      tracker: 'li_2024_safehaven_tracker_v2'
+    };
+
+    const state = {
+      activeTab: 'quick-roll',
+      selectedDamage: 'slashing',
+      currentResult: null,
+      assignDrawerOpen: false,
+      trackerFilter: 'ALL',
+      editorDamage: 'slashing',
+      editingIndex: null,
+      tables: loadJSON(STORAGE_KEYS.tables, null) || buildDefaultTables(),
+      tracker: loadJSON(STORAGE_KEYS.tracker, [])
+    };
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.tables, JSON.stringify(state.tables));
+        localStorage.setItem(STORAGE_KEYS.tracker, JSON.stringify(state.tracker));
+      } catch (e) {
+        showToast('Storage warning: Could not save to localStorage.');
+      }
+    }
+
+    /* =========================================================================
+       4. UTILITIES
+       ========================================================================= */
+    function getDamageMeta(id) {
+      return DAMAGE_TYPES.find(d => d.id === id) || DAMAGE_TYPES[0];
+    }
+
+    function applyThemeAccent(damageId) {
+      const meta = getDamageMeta(damageId);
+      const root = document.documentElement;
+      root.style.setProperty('--accent-primary', meta.primary);
+      root.style.setProperty('--accent-secondary', meta.secondary);
+      root.style.setProperty('--accent-rgb', meta.rgb);
+      root.style.setProperty('--accent2-rgb', meta.rgb2);
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function copyToClipboard(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast(successMsg || 'Copied to clipboard!');
+          return;
+        }
+      } catch (err) {}
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg || 'Copied to clipboard!'))
+          .catch(() => showToast('Unable to access clipboard in this browser.'));
+      } else {
+        showToast('Unable to copy automatically.');
+      }
+    }
+
+    let pendingModalAction = null;
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMessage').textContent = message;
+      pendingModalAction = onConfirm;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('open');
+      pendingModalAction = null;
+    }
+
+    /* =========================================================================
+       5. ROLL & LOOKUP ENGINE (STRAIGHT 1d20, NO MODIFIERS)
+       ========================================================================= */
+    function lookupEntry(damageId, rollVal) {
+      const table = state.tables[damageId] || [];
+      const clamped = Math.max(1, Math.min(20, rollVal));
+      return table.find(row => clamped >= row.min && clamped <= row.max) || table[table.length - 1];
+    }
+
+    function formatChatSummary(res) {
+      const meta = getDamageMeta(res.damageId);
+      const rec = RECOVERY_META[res.entry.recoveryType] || RECOVERY_META.safe_haven;
+      const exhStr = res.entry.exhaustion > 0 ? ` | +${res.entry.exhaustion} Exhaustion` : '';
+      const charPart = res.character ? ` (${res.character})` : '';
+      return [
+        `🩸 **LINGERING INJURY${charPart.toUpperCase()}**`,
+        `**${res.entry.name}** — *${meta.name} | ${res.entry.severity} (d20: ${res.roll})${exhStr}*`,
+        `> **Effect:** ${res.entry.effect}`,
+        `> **Recovery [${rec.label}]:** ${res.entry.recovery}`
+      ].join('\n');
+    }
+
+    function performRoll(manualRoll = null) {
+      const rollVal = manualRoll !== null
+        ? Math.max(1, Math.min(20, manualRoll))
+        : Math.floor(Math.random() * 20) + 1;
+      const damageId = state.selectedDamage;
+      const entry = lookupEntry(damageId, rollVal);
+
+      const resultObj = {
+        damageId,
+        roll: rollVal,
+        isManual: manualRoll !== null,
+        entry: JSON.parse(JSON.stringify(entry))
+      };
+
+      state.currentResult = resultObj;
+      state.assignDrawerOpen = false;
+
+      if (manualRoll !== null) {
+        renderSpotlight(resultObj, false);
+        return;
+      }
+
+      renderSpotlight(resultObj, true);
+      const numEl = document.getElementById('spotlightD20Num');
+      const badgeEl = document.getElementById('spotlightD20Badge');
+      if (!numEl || !badgeEl) return;
+
+      badgeEl.classList.add('rolling');
+      const startTime = performance.now();
+      const duration = 320;
+
+      function tick(now) {
+        if (now - startTime < duration) {
+          numEl.textContent = String(Math.floor(Math.random() * 20) + 1);
+          requestAnimationFrame(tick);
+        } else {
+          numEl.textContent = String(resultObj.roll);
+          badgeEl.classList.remove('rolling');
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    /* =========================================================================
+       6. RENDERING: QUICK ROLL TAB
+       ========================================================================= */
+    function renderDamageGrid() {
+      const grid = document.getElementById('damageGrid');
+      grid.innerHTML = DAMAGE_TYPES.map(d => `
+        <button
+          type="button"
+          class="dmg-btn ${state.selectedDamage === d.id ? 'selected' : ''}"
+          data-damage="${d.id}"
+          style="--btn-color: ${d.primary}; --btn-rgb: ${d.rgb};"
+        >
+          <span class="dmg-icon">${d.icon}</span>
+          <span>${d.name}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('selectedDamageLabel').textContent = getDamageMeta(state.selectedDamage).name;
+    }
+
+    function renderSpotlight(res, isAnimating) {
+      const emptyEl = document.getElementById('spotlightEmpty');
+      const contentEl = document.getElementById('spotlightContent');
+      if (!res) {
+        emptyEl.style.display = 'block';
+        contentEl.style.display = 'none';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      contentEl.style.display = 'block';
+
+      const meta = getDamageMeta(res.damageId);
+      const rec = RECOVERY_META[res.entry.recoveryType] || RECOVERY_META.safe_haven;
+      const existingNames = [...new Set([...DEFAULT_PARTY_CHIPS, ...state.tracker.map(t => t.character)])];
+
+      contentEl.innerHTML = `
+        <div class="spotlight-top">
+          <div class="roll-readout">
+            <div class="d20-badge ${isAnimating ? 'rolling' : ''}" id="spotlightD20Badge">
+              <span class="d20-num" id="spotlightD20Num">${res.roll}</span>
+              <span class="d20-sub">${res.isManual ? 'Manual' : '1d20'}</span>
+            </div>
+            <div class="injury-heading-wrap">
+              <div class="tag-row">
+                <span class="badge sev-${res.entry.severity}">${res.entry.severity} (${res.entry.range})</span>
+                <span class="badge dmg-pill" style="--pill-rgb: ${meta.rgb};">${meta.name}</span>
+                ${res.entry.exhaustion > 0 ? `<span class="badge exhaustion-pill">+${res.entry.exhaustion} Exhaustion</span>` : ''}
+              </div>
+              <h2>${escapeHTML(res.entry.name)}</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="spotlight-grid">
+          <div class="glass-subpanel spotlight-box">
+            <h4>Mechanical Effect</h4>
+            <p class="mechanical-text">${escapeHTML(res.entry.effect)}</p>
+          </div>
+          <div class="glass-subpanel spotlight-box">
+            <h4>
+              <span>Recovery Requirements</span>
+            </h4>
+            <div class="tag-row">
+              <span class="badge ${rec.css}">${rec.label}</span>
+              ${res.entry.recoveryType === 'safe_haven' && res.entry.days > 0
+                ? `<span class="badge" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.2);color:#fff;">${res.entry.days} Safe Haven ${res.entry.days === 1 ? 'Rest' : 'Rests'}</span>`
+                : ''}
+            </div>
+            <p class="recovery-text">${escapeHTML(res.entry.recovery)}</p>
+          </div>
+        </div>
+
+        <div class="spotlight-actions">
+          <button type="button" id="toggleAssignBtn" class="btn-accent-soft">
+            + Assign to Tracker
+          </button>
+          <button type="button" id="copyChatBtn" class="btn-secondary">
+            Copy for Foundry / Discord
+          </button>
+          <button type="button" id="rerollSpotlightBtn" class="btn-secondary">
+            Reroll (${meta.name})
+          </button>
+        </div>
+
+        <div class="glass-subpanel assign-drawer ${state.assignDrawerOpen ? 'open' : ''}" id="assignDrawer">
+          <div class="field-group">
+            <span class="field-label">Quick-Pick Character (or type any name)</span>
+            <div class="char-chips" id="assignCharChips">
+              ${existingNames.map(n => `<button type="button" class="char-chip" data-pick-char="${escapeHTML(n)}">${escapeHTML(n)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="assign-row">
+            <div class="field-group">
+              <label class="field-label" for="assignCharInput">Character Name</label>
+              <input type="text" id="assignCharInput" class="glass-input" placeholder="e.g. Varrick" autocomplete="off" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="assignNoteInput">Optional Note</label>
+              <input type="text" id="assignNoteInput" class="glass-input" placeholder="e.g. Dropped by Serpent Abomination" autocomplete="off" />
+            </div>
+            <button type="button" id="confirmAssignBtn" class="btn-safe-haven">Save to Tracker</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('copyChatBtn').addEventListener('click', () => {
+        copyToClipboard(formatChatSummary(res), 'Copied summary for Foundry / Discord!');
+      });
+
+      document.getElementById('rerollSpotlightBtn').addEventListener('click', () => {
+        performRoll(null);
+      });
+
+      document.getElementById('toggleAssignBtn').addEventListener('click', () => {
+        state.assignDrawerOpen = !state.assignDrawerOpen;
+        document.getElementById('assignDrawer').classList.toggle('open', state.assignDrawerOpen);
+        if (state.assignDrawerOpen) {
+          document.getElementById('assignCharInput').focus();
+        }
+      });
+
+      document.getElementById('assignCharChips').addEventListener('click', e => {
+        const chip = e.target.closest('[data-pick-char]');
+        if (!chip) return;
+        const input = document.getElementById('assignCharInput');
+        input.value = chip.dataset.pickChar;
+        document.querySelectorAll('#assignCharChips .char-chip').forEach(c => c.classList.toggle('active', c === chip));
+      });
+
+      document.getElementById('confirmAssignBtn').addEventListener('click', () => {
+        const charName = document.getElementById('assignCharInput').value.trim() || 'Unnamed Hero';
+        const note = document.getElementById('assignNoteInput').value.trim();
+        assignResultToTracker(res, charName, note);
+      });
+    }
+
+    function assignResultToTracker(res, charName, note) {
+      const totalDays = res.entry.recoveryType === 'safe_haven' ? Math.max(1, Number(res.entry.days || 1)) : 0;
+      const newRecord = {
+        id: 'inj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        character: charName,
+        damageId: res.damageId,
+        severity: res.entry.severity,
+        name: res.entry.name,
+        effect: res.entry.effect,
+        recovery: res.entry.recovery,
+        recoveryType: res.entry.recoveryType,
+        exhaustion: Number(res.entry.exhaustion || 0),
+        totalDays,
+        remainingDays: totalDays,
+        note: note || '',
+        createdAt: new Date().toISOString()
+      };
+
+      state.tracker.unshift(newRecord);
+      state.assignDrawerOpen = false;
+      saveState();
+      updateTrackerBadge();
+      renderSpotlight(res, false);
+      renderTracker();
+      showToast(`Assigned "${newRecord.name}" to ${charName}.`);
+    }
+
+    /* =========================================================================
+       7. ACTIVE PARTY TRACKER (SAFE HAVEN REST ENGINE)
+       ========================================================================= */
+    function updateTrackerBadge() {
+      document.getElementById('trackerCountBadge').textContent = String(state.tracker.length);
+    }
+
+    function runWildernessLongRest() {
+      if (state.tracker.length === 0) {
+        showToast('No active injuries tracked.');
+        return;
+      }
+      const beforeCount = state.tracker.length;
+      state.tracker = state.tracker.filter(item => item.recoveryType !== 'wilderness_ok');
+      const cleared = beforeCount - state.tracker.length;
+
+      saveState();
+      renderTracker();
+
+      if (cleared > 0) {
+        showToast(`Wilderness Rest: Cleared ${cleared} Minor injury(s). Safe Haven injuries & Exhaustion unchanged.`);
+      } else {
+        showToast('Wilderness Rest: No Minor injuries to clear. Safe Haven injuries & Exhaustion did not advance.');
+      }
+    }
+
+    function runSafeHavenRest(days, label) {
+      if (state.tracker.length === 0) {
+        showToast('No active injuries tracked.');
+        return;
+      }
+      let newlyHealed = 0;
+      let advanced = 0;
+      let clearedMinor = 0;
+
+      // Also clear any wilderness_ok minor injuries during a Safe Haven rest
+      const remaining = [];
+      state.tracker.forEach(item => {
+        if (item.recoveryType === 'wilderness_ok') {
+          clearedMinor++;
+          return;
+        }
+        if (item.recoveryType === 'safe_haven' && item.remainingDays > 0) {
+          const before = item.remainingDays;
+          item.remainingDays = Math.max(0, item.remainingDays - days);
+          advanced++;
+          if (before > 0 && item.remainingDays === 0) newlyHealed++;
+        }
+        remaining.push(item);
+      });
+
+      state.tracker = remaining;
+      saveState();
+      renderTracker();
+
+      const parts = [];
+      if (advanced > 0) parts.push(`advanced ${advanced} injury(s) by ${days} day(s)`);
+      if (newlyHealed > 0) parts.push(`${newlyHealed} ready to clear`);
+      if (clearedMinor > 0) parts.push(`cleared ${clearedMinor} Minor wound(s)`);
+      parts.push(`Exhaustion reduced by ${days === 1 ? '1' : '1 (or per suite rules)'}`);
+      showToast(`${label}: ${parts.join(' • ')}.`);
+    }
+
+    function renderTracker() {
+      updateTrackerBadge();
+      const pillsEl = document.getElementById('trackerFilterPills');
+      const container = document.getElementById('trackerContainer');
+
+      const characters = [...new Set(state.tracker.map(i => i.character))].sort();
+      if (state.trackerFilter !== 'ALL' && !characters.includes(state.trackerFilter)) {
+        state.trackerFilter = 'ALL';
+      }
+
+      pillsEl.innerHTML = `
+        <button type="button" class="filter-pill ${state.trackerFilter === 'ALL' ? 'active' : ''}" data-filter="ALL">
+          All Characters (${state.tracker.length})
+        </button>
+        ${characters.map(c => {
+          const count = state.tracker.filter(i => i.character === c).length;
+          return `
+            <button type="button" class="filter-pill ${state.trackerFilter === c ? 'active' : ''}" data-filter="${escapeHTML(c)}">
+              ${escapeHTML(c)} (${count})
+            </button>
+          `;
+        }).join('')}
+      `;
+
+      if (state.tracker.length === 0) {
+        container.innerHTML = `
+          <div class="glass-panel spotlight-empty">
+            <h3>No Active Lingering Injuries</h3>
+            <p>Roll an injury on the Quick Roll tab and click <strong>Assign to Tracker</strong> to track Safe Haven recovery timers here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const visibleChars = state.trackerFilter === 'ALL' ? characters : [state.trackerFilter];
+
+      container.innerHTML = visibleChars.map(charName => {
+        const items = state.tracker.filter(i => i.character === charName);
+
+        return `
+          <div class="glass-panel character-group">
+            <div class="character-group-header">
+              <h3>
+                ${escapeHTML(charName)}
+                <span class="badge" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.16);color:#cbd5e1;">
+                  ${items.length} ${items.length === 1 ? 'Injury' : 'Injuries'}
+                </span>
+              </h3>
+            </div>
+
+            <div class="injury-list">
+              ${items.map(item => {
+                const meta = getDamageMeta(item.damageId);
+                const rec = RECOVERY_META[item.recoveryType] || RECOVERY_META.safe_haven;
+                const isSafeHaven = item.recoveryType === 'safe_haven';
+                const isRecovered = isSafeHaven && item.remainingDays <= 0;
+                const total = Math.max(1, Number(item.totalDays || item.remainingDays || 1));
+                const pct = isSafeHaven ? Math.min(100, Math.max(0, Math.round(((total - item.remainingDays) / total) * 100))) : 0;
+
+                return `
+                  <article class="glass-subpanel tracker-item ${isRecovered ? 'recovered' : ''}">
+                    <div class="tracker-item-main">
+                      <div class="tag-row">
+                        <span class="badge sev-${item.severity}">${escapeHTML(item.severity)}</span>
+                        <span class="badge dmg-pill" style="--pill-rgb: ${meta.rgb};">${meta.name}</span>
+                        <span class="badge ${rec.css}">${rec.label}</span>
+                        ${item.exhaustion > 0 ? `<span class="badge exhaustion-pill">+${item.exhaustion} Exhaustion</span>` : ''}
+                      </div>
+                      <div class="tracker-item-title">${escapeHTML(item.name)}</div>
+                      <p class="tracker-item-effect">${escapeHTML(item.effect)}</p>
+                      <p class="tracker-item-recovery"><strong>Recovery:</strong> ${escapeHTML(item.recovery)}</p>
+                      <input
+                        type="text"
+                        class="glass-input injury-note-input"
+                        data-note-id="${item.id}"
+                        value="${escapeHTML(item.note)}"
+                        placeholder="Add injury note (e.g. Bastion care, Cleric aid, broken item)..."
+                      />
+                    </div>
+
+                    <div class="tracker-item-controls">
+                      ${isSafeHaven ? `
+                        <div class="progress-wrap">
+                          <span class="timer-pill ${isRecovered ? 'recovered-pill' : ''}">
+                            ${isRecovered ? '✓ Recovered!' : `${item.remainingDays} Safe Haven ${item.remainingDays === 1 ? 'Rest' : 'Rests'} Left`}
+                          </span>
+                          <div class="progress-track" aria-hidden="true">
+                            <div class="progress-fill" style="width: ${pct}%;"></div>
+                          </div>
+                        </div>
+                      ` : `
+                        <span class="timer-pill">${rec.label}</span>
+                      `}
+
+                      <div class="mini-btn-row">
+                        ${isSafeHaven ? `
+                          <button type="button" class="mini-btn" data-action="dec" data-id="${item.id}">-1 Day</button>
+                          <button type="button" class="mini-btn" data-action="inc" data-id="${item.id}">+1 Day</button>
+                        ` : ''}
+                        <button type="button" class="mini-btn" data-action="copy" data-id="${item.id}">Copy</button>
+                        <button type="button" class="mini-btn cure-btn" data-action="remove" data-id="${item.id}">
+                          ${isRecovered ? 'Clear' : 'Mark Healed'}
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       8. ALL TABLES / EDITOR TAB
+       ========================================================================= */
+    function renderEditorPills() {
+      const container = document.getElementById('editorDamagePills');
+      container.innerHTML = DAMAGE_TYPES.map(d => `
+        <button
+          type="button"
+          class="filter-pill ${state.editorDamage === d.id ? 'active' : ''}"
+          data-editor-dmg="${d.id}"
+          style="${state.editorDamage === d.id ? `background: rgba(${d.rgb}, 0.32); border-color: rgba(${d.rgb}, 0.85);` : ''}"
+        >
+          ${d.name}
+        </button>
+      `).join('');
+    }
+
+    function renderEditorTable() {
+      renderEditorPills();
+      const container = document.getElementById('editorEntriesContainer');
+      const rows = state.tables[state.editorDamage] || [];
+      const meta = getDamageMeta(state.editorDamage);
+
+      container.innerHTML = rows.map((row, idx) => {
+        const rec = RECOVERY_META[row.recoveryType] || RECOVERY_META.safe_haven;
+        const isEditing = state.editingIndex === idx;
+
+        return `
+          <div class="glass-panel entry-card">
+            <div class="entry-header">
+              <div class="tag-row">
+                <span class="entry-range">Roll ${row.range}</span>
+                <span class="badge sev-${row.severity}">${row.severity}</span>
+                <span class="badge dmg-pill" style="--pill-rgb: ${meta.rgb};">${meta.name}</span>
+                <span class="badge ${rec.css}">${rec.label}${row.recoveryType === 'safe_haven' ? ` (${row.days}d)` : ''}</span>
+                ${row.exhaustion > 0 ? `<span class="badge exhaustion-pill">+${row.exhaustion} Exhaustion</span>` : ''}
+                <span class="entry-name">${escapeHTML(row.name)}</span>
+              </div>
+              <button type="button" class="mini-btn" data-edit-idx="${idx}">
+                ${isEditing ? 'Close' : 'Edit'}
+              </button>
+            </div>
+
+            <div class="entry-body">
+              <p><strong style="color:#fff;">Effect:</strong> ${escapeHTML(row.effect)}</p>
+              <p><strong style="color:#fff;">Recovery:</strong> ${escapeHTML(row.recovery)}</p>
+            </div>
+
+            ${isEditing ? `
+              <form class="inline-edit-form" data-save-idx="${idx}">
+                <div class="field-group">
+                  <label class="field-label">Injury Name</label>
+                  <input type="text" name="name" class="glass-input" value="${escapeHTML(row.name)}" required />
+                </div>
+                <div class="field-group" style="display:grid; grid-template-columns: 1.4fr 0.8fr 0.8fr; gap:8px;">
+                  <div class="field-group">
+                    <label class="field-label">Recovery Type</label>
+                    <select name="recoveryType" class="glass-select">
+                      <option value="safe_haven" ${row.recoveryType === 'safe_haven' ? 'selected' : ''}>Safe Haven Rest</option>
+                      <option value="wilderness_ok" ${row.recoveryType === 'wilderness_ok' ? 'selected' : ''}>Wilderness Rest OK</option>
+                      <option value="repair" ${row.recoveryType === 'repair' ? 'selected' : ''}>Needs Repair</option>
+                      <option value="magic_only" ${row.recoveryType === 'magic_only' ? 'selected' : ''}>Magic / Surgery</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Haven Days</label>
+                    <input type="text" inputmode="numeric" name="days" class="glass-input" value="${Number(row.days || 0)}" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Exhaustion</label>
+                    <select name="exhaustion" class="glass-select">
+                      <option value="0" ${Number(row.exhaustion) === 0 ? 'selected' : ''}>0</option>
+                      <option value="1" ${Number(row.exhaustion) === 1 ? 'selected' : ''}>1</option>
+                      <option value="2" ${Number(row.exhaustion) === 2 ? 'selected' : ''}>2</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field-group full-span">
+                  <label class="field-label">Mechanical Effect</label>
+                  <textarea name="effect" rows="2" class="glass-textarea" required>${escapeHTML(row.effect)}</textarea>
+                </div>
+                <div class="field-group full-span">
+                  <label class="field-label">Recovery Text</label>
+                  <textarea name="recovery" rows="2" class="glass-textarea" required>${escapeHTML(row.recovery)}</textarea>
+                </div>
+                <div class="inline-edit-actions">
+                  <button type="button" class="btn-secondary" data-cancel-edit="true">Cancel</button>
+                  <button type="submit" class="btn-accent-soft">Save Entry</button>
+                </div>
+              </form>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       9. JSON EXPORT / IMPORT
+       ========================================================================= */
+    function exportDataJSON() {
+      const payload = {
+        app: '5e-2024-lingering-injuries-safehaven',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        tables: state.tables,
+        tracker: state.tracker
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `lingering-injuries-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported custom tables & active tracker JSON.');
+    }
+
+    function importDataJSON(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+
+          if (parsed.tables && typeof parsed.tables === 'object') {
+            const defaults = buildDefaultTables();
+            DAMAGE_TYPES.forEach(d => {
+              if (Array.isArray(parsed.tables[d.id]) && parsed.tables[d.id].length === 6) {
+                defaults[d.id] = parsed.tables[d.id];
+              }
+            });
+            state.tables = defaults;
+          }
+          if (Array.isArray(parsed.tracker)) {
+            state.tracker = parsed.tracker;
+          }
+
+          state.editingIndex = null;
+          saveState();
+          renderTracker();
+          renderEditorTable();
+          showToast('Successfully imported JSON backup!');
+        } catch (err) {
+          showToast('Import failed: Please select a valid Lingering Injuries JSON file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* =========================================================================
+       10. EVENT WIRING & INITIALIZATION
+       ========================================================================= */
+    function initEvents() {
+      // Tab switching
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          state.activeTab = target;
+
+          document.querySelectorAll('.nav-tab').forEach(t => {
+            const active = t.dataset.tab === target;
+            t.classList.toggle('active', active);
+            t.setAttribute('aria-selected', String(active));
+          });
+
+          document.querySelectorAll('.tab-view').forEach(view => {
+            view.classList.toggle('active', view.id === `tab-${target}`);
+          });
+
+          if (target === 'active-tracker') renderTracker();
+          if (target === 'tables-editor') {
+            applyThemeAccent(state.editorDamage);
+            renderEditorTable();
+          } else {
+            applyThemeAccent(state.selectedDamage);
+          }
+        });
+      });
+
+      // Damage Type selector (Quick Roll)
+      document.getElementById('damageGrid').addEventListener('click', e => {
+        const btn = e.target.closest('.dmg-btn');
+        if (!btn) return;
+        state.selectedDamage = btn.dataset.damage;
+        applyThemeAccent(state.selectedDamage);
+        renderDamageGrid();
+      });
+
+      // Primary Roll button
+      document.getElementById('rollInjuryBtn').addEventListener('click', () => {
+        performRoll(null);
+      });
+
+      // Manual d20 Lookup (digits only, no spinners)
+      const manualInput = document.getElementById('manualRollInput');
+      manualInput.addEventListener('input', () => {
+        manualInput.value = manualInput.value.replace(/[^0-9]/g, '');
+      });
+
+      const triggerManualLookup = () => {
+        const val = parseInt(manualInput.value, 10);
+        if (isNaN(val) || val < 1 || val > 20) {
+          showToast('Enter a d20 number between 1 and 20.');
+          return;
+        }
+        performRoll(val);
+      };
+
+      document.getElementById('manualLookupBtn').addEventListener('click', triggerManualLookup);
+      manualInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          triggerManualLookup();
+        }
+      });
+
+      // Rest Buttons
+      document.getElementById('wildernessRestBtn').addEventListener('click', runWildernessLongRest);
+      document.getElementById('safeHavenRestBtn').addEventListener('click', () => runSafeHavenRest(1, 'Safe Haven Rest'));
+      document.getElementById('recoverySuiteBtn').addEventListener('click', () => runSafeHavenRest(2, 'Recovery Suite / Sanctuary Care'));
+
+      // Tracker Filter Pills
+      document.getElementById('trackerFilterPills').addEventListener('click', e => {
+        const pill = e.target.closest('.filter-pill');
+        if (!pill) return;
+        state.trackerFilter = pill.dataset.filter;
+        renderTracker();
+      });
+
+      // Tracker Item Actions & Notes
+      const trackerContainer = document.getElementById('trackerContainer');
+      trackerContainer.addEventListener('click', e => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const idx = state.tracker.findIndex(i => i.id === id);
+        if (idx === -1) return;
+
+        const item = state.tracker[idx];
+        if (action === 'dec') {
+          item.remainingDays = Math.max(0, item.remainingDays - 1);
+          saveState();
+          renderTracker();
+        } else if (action === 'inc') {
+          item.remainingDays = item.remainingDays + 1;
+          if (item.remainingDays > item.totalDays) item.totalDays = item.remainingDays;
+          saveState();
+          renderTracker();
+        } else if (action === 'copy') {
+          const fakeRes = {
+            damageId: item.damageId,
+            roll: item.recoveryType === 'safe_haven' ? `${item.remainingDays}d left` : 'Active',
+            character: item.character,
+            entry: item
+          };
+          copyToClipboard(formatChatSummary(fakeRes), `Copied ${item.character}'s injury!`);
+        } else if (action === 'remove') {
+          state.tracker.splice(idx, 1);
+          saveState();
+          renderTracker();
+          showToast(`Cleared "${item.name}" from ${item.character}.`);
+        }
+      });
+
+      trackerContainer.addEventListener('input', e => {
+        const noteId = e.target.dataset.noteId;
+        if (!noteId) return;
+        const item = state.tracker.find(i => i.id === noteId);
+        if (item) {
+          item.note = e.target.value;
+          saveState();
+        }
+      });
+
+      // Editor Damage Pills
+      document.getElementById('editorDamagePills').addEventListener('click', e => {
+        const pill = e.target.closest('[data-editor-dmg]');
+        if (!pill) return;
+        state.editorDamage = pill.dataset.editorDmg;
+        state.editingIndex = null;
+        applyThemeAccent(state.editorDamage);
+        renderEditorTable();
+      });
+
+      // Editor Inline Edit & Save
+      const editorContainer = document.getElementById('editorEntriesContainer');
+      editorContainer.addEventListener('click', e => {
+        const editBtn = e.target.closest('[data-edit-idx]');
+        if (editBtn) {
+          const idx = Number(editBtn.dataset.editIdx);
+          state.editingIndex = state.editingIndex === idx ? null : idx;
+          renderEditorTable();
+          return;
+        }
+        if (e.target.closest('[data-cancel-edit]')) {
+          state.editingIndex = null;
+          renderEditorTable();
+        }
+      });
+
+      editorContainer.addEventListener('submit', e => {
+        const form = e.target.closest('.inline-edit-form');
+        if (!form) return;
+        e.preventDefault();
+        const idx = Number(form.dataset.saveIdx);
+        const fd = new FormData(form);
+        const row = state.tables[state.editorDamage][idx];
+        row.name = String(fd.get('name') || '').trim();
+        row.recoveryType = String(fd.get('recoveryType') || 'safe_haven');
+        row.days = Math.max(0, parseInt(String(fd.get('days') || '0').replace(/[^0-9]/g, ''), 10) || 0);
+        row.exhaustion = Math.max(0, Math.min(2, parseInt(String(fd.get('exhaustion') || '0'), 10) || 0));
+        row.effect = String(fd.get('effect') || '').trim();
+        row.recovery = String(fd.get('recovery') || '').trim();
+
+        state.editingIndex = null;
+        saveState();
+        renderEditorTable();
+        showToast(`Saved changes to "${row.name}".`);
+      });
+
+      // Export / Import / Reset
+      document.getElementById('exportJsonBtn').addEventListener('click', exportDataJSON);
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        document.getElementById('importJsonFile').click();
+      });
+      document.getElementById('importJsonFile').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (file) importDataJSON(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('resetTablesBtn').addEventListener('click', () => {
+        openConfirmModal(
+          'Reset All 13 Tables?',
+          'This restores all 78 injuries to their Safe Haven calibrated defaults. Your Active Party Tracker will not be deleted.',
+          () => {
+            state.tables = buildDefaultTables();
+            state.editingIndex = null;
+            saveState();
+            renderEditorTable();
+            showToast('All 13 damage tables reset to defaults.');
+          }
+        );
+      });
+
+      // Modal events
+      document.getElementById('modalCancelBtn').addEventListener('click', closeConfirmModal);
+      document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+        if (typeof pendingModalAction === 'function') pendingModalAction();
+        closeConfirmModal();
+      });
+      document.getElementById('confirmModal').addEventListener('click', e => {
+        if (e.target.id === 'confirmModal') closeConfirmModal();
+      });
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      applyThemeAccent(state.selectedDamage);
+      renderDamageGrid();
+      renderTracker();
+      renderEditorTable();
+      initEvents();
+    });
+  </script>
+</body>
+</html>
